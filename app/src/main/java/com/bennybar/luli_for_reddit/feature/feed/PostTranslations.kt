@@ -26,10 +26,23 @@ object PostTranslations {
     private val _state = MutableStateFlow<Map<String, PostTranslation>>(emptyMap())
     val state: StateFlow<Map<String, PostTranslation>> = _state
 
+    private val _translating = MutableStateFlow<Set<String>>(emptySet())
+    val translating: StateFlow<Set<String>> = _translating
+
     /** Translates [post], or shows its original again. */
     suspend fun toggle(post: Post) {
         settled += post.id
-        if (post.id in state.value) _state.update { it - post.id } else translate(post)
+        if (post.id in state.value) {
+            _state.update { it - post.id }
+            return
+        }
+        if (post.id in _translating.value) return
+        _translating.update { it + post.id }
+        try {
+            translate(post)
+        } finally {
+            _translating.update { it - post.id }
+        }
     }
 
     /** Posts [autoTitle] is done with: looked at, or shown in the original by hand. */

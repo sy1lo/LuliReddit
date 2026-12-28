@@ -166,6 +166,7 @@ import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -351,8 +352,8 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
             vm.refresh()
         }
     }
-    // Translated (Translate in the top bar, or Settings → Auto-translate).
-    val translated = remember(ui.thread, ui.translation, ui.commentTranslations) { ui.thread?.translated(ui.shownTexts) }
+    // Translated (Translate in the top bar, post header, single comment, or Settings → Auto-translate).
+    val translated = remember(ui.thread, ui.translation, ui.postTranslation, ui.commentTranslations) { ui.thread?.translated(ui.shownTexts) }
     // Without the comments of users you've blocked or hidden (#453); Reddit's blocked list, once a run.
     val filters by app.contentFilters.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { app.contentFilters.syncBlocked() }
@@ -496,6 +497,9 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
     actions.post = thread?.post ?: initialPost // New comment works while the comments load (#424)
     actions.flat = flat
     actions.translatedComments = ui.commentTranslations.keys
+    actions.translatingComments = ui.translatingComments
+    actions.postOnlyTranslated = ui.postTranslation != null
+    actions.postOnlyTranslating = ui.translatingPost
     // Snapshot state on actions, so the post header (inside the list, which skips
     // recomposing when nothing it takes changed) shows the button when the
     // language is detected after the thread. A revisit, with the commenters'
@@ -974,10 +978,21 @@ private class ThreadActions(val vm: CommentsViewModel?, val nav: AppNavigator, v
     /** The community line's move into the bar (#348), set by the screen. */
     var lift: CommunityLift? = null
 
-    /** Comments translated one by one (set by the screen). */
-    var translatedComments: Set<String> = emptySet()
+    /** Comments translated one by one (set by the screen; Snapshot state so LazyColumn rows update immediately). */
+    var translatedComments: Set<String> by mutableStateOf(emptySet())
+    var translatingComments: Set<String> by mutableStateOf(emptySet())
+    /** Independent post-only translation state (header button). */
+    var postOnlyTranslated: Boolean by mutableStateOf(false)
+    var postOnlyTranslating: Boolean by mutableStateOf(false)
 
-    /** ⋯ → Translate / Show original on one comment. */
+    /** Header Translate button: translates only the post's title and body. */
+    fun translatePostOnly() {
+        vm?.translatePostOnly { targets ->
+            pickOption(targets.map { PickOption(it, tr("Translate to ${Translate.languageName(it)}", "翻译为${Translate.languageName(it)}")) }, null)
+        }
+    }
+
+    /** Translate / Show original on one comment. */
     fun translate(c: Comment) {
         vm?.translateComment(c.fullname) { targets ->
             pickOption(targets.map { PickOption(it, tr("Translate to ${Translate.languageName(it)}", "翻译为${Translate.languageName(it)}")) }, null)
@@ -1067,7 +1082,7 @@ private fun CommentList(
             if (post != null) item(key = "header", contentType = "header") {
                 Column {
                     // Translate sits on the post, with its share / save.
-                    PostHeader(post, fresh = thread != null, translate = actions.translateButton.takeIf { thread != null }, vm = actions.vm)
+                    PostHeader(post, fresh = thread != null, translate = actions.translateButton.takeIf { thread != null }, vm = actions.vm, actions = actions)
                     // Contest mode (#204): why the order looks random and the scores are missing.
                     // In the header's item, so the comments stay where scrolling expects them.
                     if (thread?.post?.contestMode == true) ContestNotice()
@@ -1405,7 +1420,7 @@ private fun ThreadToolbar(
  * false for the feed's copy shown while loading, which can be stale.
  */
 @Composable
-private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) -> Unit)? = null, vm: CommentsViewModel? = null) {
+private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) -> Unit)? = null, vm: CommentsViewModel? = null, actions: ThreadActions? = null) {
     // A crosspost whose original the thread left out fills in once it's fetched.
     val p = rememberCrosspost(post)
     val cs = MaterialTheme.colorScheme
@@ -1466,7 +1481,7 @@ private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) 
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (settings.postDisplay.isCalm) {
-        CalmPostHeader(p, fresh, score, likes, saved, numComments, ::vote, ::toggleSave, translate, Modifier.voteGlow(glow, rtl, fadeTop = true), settings.postPageTitleTextScale.toFloat(), vm)
+        CalmPostHeader(p, fresh, score, likes, saved, numComments, ::vote, ::toggleSave, translate, Modifier.voteGlow(glow, rtl, fadeTop = true), settings.postPageTitleTextScale.toFloat(), vm, actions)
         return
     }
     val own = vm != null && app.session.username.isNotEmpty() && p.author == app.session.username
@@ -1499,6 +1514,10 @@ private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) 
                 FlairChip(it)
             }
         }
+        }
+        if (fresh && actions != null) {
+            PostOnlyTranslateButton(actions)
+            if (own) Spacer(Modifier.width(6.dp))
         }
         if (own) OwnPostMenu(p, vm!!, nav) { open -> HeaderEditButton(open, PostHeaderCorners(JOIN / 2, JOIN / 2)) }
         }
@@ -1621,6 +1640,7 @@ private fun CalmPostHeader(
     glow: Modifier,
     titleScale: Float, // Settings › Post page title (#342)
     vm: CommentsViewModel?,
+    actions: ThreadActions? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val nav = LocalNavigator.current
@@ -1706,6 +1726,10 @@ private fun CalmPostHeader(
             }
             val own = vm != null && signedIn && p.author == app.session.username
             val showJoin = signedIn && joined != null && settings.postJoinButton
+            if (fresh && actions != null) {
+                Spacer(Modifier.width(8.dp))
+                PostOnlyTranslateButton(actions)
+            }
             if (showJoin || own) Spacer(Modifier.width(8.dp))
             // Your post's Edit joined to Join, like the vote buttons (#402): Join's inner corners
             // round out once you're in, as a voted segment's do. Alone, each is round.
@@ -2332,8 +2356,8 @@ private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val score = if (c.scoreHidden) "–" else compactNumber(c.score)
     val replyLabel = tr("Reply", "回复")
-    // Padding, ↑ ↓, Reply's icon and padding, Collapse (optional), Save, ⋯.
-    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * (if (showCollapse) 3 else 2), score to 12.sp, replyLabel to 12.5.sp)
+    // Padding, ↑ ↓, Reply's icon and padding, Collapse (optional), Save, Translate, ⋯.
+    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * (if (showCollapse) 4 else 3), score to 12.sp, replyLabel to 12.5.sp)
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         small(Icons.Rounded.ArrowUpward, tr("Upvote", "赞同"), if (up) votes.up else cs.onSurfaceVariant, up, vote = 1) { actions.vote(c, 1) }
         Text(
@@ -2363,6 +2387,7 @@ private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions
             if (c.saved) cs.primary else cs.onSurfaceVariant,
             c.saved,
         ) { actions.toggleSave(c) }
+        CommentTranslateButton(c, actions, size = 36.dp, iconSize = 18.dp)
         Box {
             small(Icons.Rounded.MoreHoriz, tr("More", "更多"), cs.onSurfaceVariant) { menu = true }
             DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
@@ -2425,11 +2450,6 @@ private fun ColumnScope.CommentMenuItems(
         }
         add {
             if (withSave) DropdownMenuItem(text = { Text(if (c.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏")) }, leadingIcon = { Icon(if (c.saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, null) }, onClick = { pick { actions.toggleSave(c) } })
-            DropdownMenuItem(
-                text = { Text(if (c.fullname in actions.translatedComments) tr("Show original", "显示原文") else tr("Translate", "翻译")) },
-                leadingIcon = { Icon(Icons.Outlined.Translate, null) },
-                onClick = { pick { actions.translate(c) } },
-            )
             DropdownMenuItem(text = { Text(tr("Copy text", "复制文本")) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { pick { copyToClipboard(c.body) } })
             // Part of it (#198), as iOS's: long press stays collapse.
             DropdownMenuItem(
@@ -2843,8 +2863,8 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
             val score = if (comment.scoreHidden) "–" else compactNumber(comment.score)
             val replyLabel = tr("Reply", "回复")
             val collapseLabel = tr("Collapse", "折叠")
-            // ↑ ↓, the gap, Reply's icon and padding, Collapse's icon and padding (optional), the saved mark, ⋯.
-            val icons = 32.dp * 2 + 6.dp + 36.dp + (if (showCollapse) 42.dp else 0.dp) + (if (comment.saved) 16.dp else 0.dp) + 32.dp
+            // ↑ ↓, the gap, Reply's icon and padding, Collapse's icon and padding (optional), the saved mark, Translate, ⋯.
+            val icons = 32.dp * 2 + 6.dp + 36.dp + (if (showCollapse) 42.dp else 0.dp) + (if (comment.saved) 16.dp else 0.dp) + 32.dp * 2
             val compact = if (showCollapse) {
                 !wordsFit(maxWidth, icons, score to 12.5.sp, replyLabel to 12.5.sp, collapseLabel to 12.sp)
             } else {
@@ -2883,6 +2903,7 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
                 Spacer(Modifier.weight(1f))
                 if (comment.saved) Icon(Icons.Rounded.Bookmark, tr("Saved", "已收藏"), Modifier.size(16.dp), tint = cs.primary)
                 if (showCollapse) CollapsePill(Icons.Rounded.UnfoldLess, collapseLabel, toggle, compact)
+                CommentTranslateButton(comment, actions, size = 32.dp, iconSize = 16.dp)
                 Box {
                     Box(Modifier.size(32.dp).clip(CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.MoreHoriz, tr("More", "更多"), Modifier.size(16.dp), tint = muted)
@@ -3398,6 +3419,60 @@ private fun AuthorDot(name: String, size: Int) {
  * Translate: with one language to offer, a toggle (it / the original);
  * with two (the phone's and Settings → Second language), a menu.
  */
+/** Post-only Translate button shown in the post header beside Join/Edit. */
+@Composable
+private fun PostOnlyTranslateButton(actions: ThreadActions) {
+    val cs = MaterialTheme.colorScheme
+    val translated = actions.postOnlyTranslated
+    val busy = actions.postOnlyTranslating
+    val label = if (translated) tr("Show original post", "显示主楼原文") else tr("Translate post only", "仅翻译主楼")
+    IconTooltip(label) {
+        Box(
+            Modifier
+                .size(JOIN)
+                .clip(CircleShape)
+                .background(if (translated) cs.primaryContainer else Color.Transparent)
+                .clickable(enabled = !busy, onClick = actions::translatePostOnly),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = cs.primary)
+            } else {
+                Icon(
+                    Icons.Outlined.Translate,
+                    label,
+                    Modifier.size(20.dp),
+                    tint = if (translated) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Single-comment Translate button moved from the ⋯ menu into the comment action row. */
+@Composable
+private fun CommentTranslateButton(c: Comment, actions: ThreadActions, size: Dp, iconSize: Dp) {
+    val cs = MaterialTheme.colorScheme
+    val translated = c.fullname in actions.translatedComments
+    val busy = c.fullname in actions.translatingComments
+    val label = if (translated) tr("Show original", "显示原文") else tr("Translate", "翻译")
+    Box(
+        Modifier.size(size).clip(CircleShape).clickable(enabled = !busy) { actions.translate(c) },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(iconSize - 2.dp), strokeWidth = 2.dp, color = cs.primary)
+        } else {
+            Icon(
+                Icons.Outlined.Translate,
+                label,
+                Modifier.size(iconSize),
+                tint = if (translated) cs.primary else cs.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 internal fun TranslateButton(targets: List<String>, shownIn: String?, busy: Boolean, onPick: (String?) -> Unit, size: Dp = 24.dp) {
     var menu by remember { mutableStateOf(false) }

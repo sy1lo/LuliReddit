@@ -87,6 +87,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Share
 import com.bennybar.luli_for_reddit.feature.media.shareAsMedia
 import com.bennybar.luli_for_reddit.feature.media.canShareAsMedia
@@ -1175,6 +1177,7 @@ private fun ActionsRow(p: Post, a: PostActions) {
         CountChip(Icons.Outlined.Chat, compactNumber(numComments), onClick = a::openDetail, description = tr("Comments", "评论"))
         Spacer(Modifier.weight(1f))
         ReadToggle(p, a)
+        CardTranslateButton(a.post, size = 40.dp, iconSize = 20.dp)
         IconButton(onClick = a::toggleSave) {
             Icon(
                 if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
@@ -1736,10 +1739,40 @@ private fun CalmHeader(p: Post, a: PostActions, s: Settings) {
                 color = cs.onErrorContainer,
             )
         }
+        CardTranslateButton(a.post, size = 36.dp, iconSize = 20.dp)
         Box(
             Modifier.size(36.dp).clip(CircleShape).clickable(onClick = a::more),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.MoreVert, tr("More", "更多"), Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+    }
+}
+
+/** Inline translate / show-original button for a feed post card (translates title & body). */
+@Composable
+private fun CardTranslateButton(post: Post, size: Dp = 36.dp, iconSize: Dp = 20.dp) {
+    val cs = MaterialTheme.colorScheme
+    val trFlow = remember(post.id) { PostTranslations.state.map { post.id in it }.distinctUntilChanged() }
+    val busyFlow = remember(post.id) { PostTranslations.translating.map { post.id in it }.distinctUntilChanged() }
+    @SuppressLint("StateFlowValueCalledInComposition")
+    val translated by trFlow.collectAsState(initial = post.id in PostTranslations.state.value)
+    @SuppressLint("StateFlowValueCalledInComposition")
+    val busy by busyFlow.collectAsState(initial = post.id in PostTranslations.translating.value)
+    Box(
+        Modifier.size(size).clip(CircleShape).clickable(enabled = !busy) {
+            app.scope.launch { PostTranslations.toggle(post) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(iconSize - 4.dp), strokeWidth = 2.dp, color = cs.primary)
+        } else {
+            Icon(
+                Icons.Rounded.Translate,
+                if (translated) tr("Show original", "显示原文") else tr("Translate", "翻译"),
+                Modifier.size(iconSize),
+                tint = if (translated) cs.primary else cs.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -2252,11 +2285,46 @@ private fun CompactActions(p: Post, a: PostActions) {
             size = 40.dp,
         )
         CalmGhost(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, a::share, size = 40.dp)
+        CardTranslateButton(a.post, size = 40.dp, iconSize = 20.dp)
         CalmGhost(Icons.Rounded.MoreVert, tr("More", "更多"), cs.onSurfaceVariant, a::more, size = 40.dp)
     }
 }
 
-/** Compact cards' row: ⋯, share, save in rounded squares … ▼ score ▲ in circles. */
+/** Matches [SquareAction] styling for Compact cards' translate toggle. */
+@Composable
+private fun CompactTranslateAction(post: Post) {
+    val cs = MaterialTheme.colorScheme
+    val trFlow = remember(post.id) { PostTranslations.state.map { post.id in it }.distinctUntilChanged() }
+    val busyFlow = remember(post.id) { PostTranslations.translating.map { post.id in it }.distinctUntilChanged() }
+    @SuppressLint("StateFlowValueCalledInComposition")
+    val translated by trFlow.collectAsState(initial = post.id in PostTranslations.state.value)
+    @SuppressLint("StateFlowValueCalledInComposition")
+    val busy by busyFlow.collectAsState(initial = post.id in PostTranslations.translating.value)
+    val press = rememberPressShape(12.dp)
+    Box(
+        Modifier
+            .size(38.dp)
+            .clip(press.shape)
+            .background(cs.surfaceContainerHigh)
+            .clickable(interactionSource = press.source, indication = ripple(), enabled = !busy) {
+                app.scope.launch { PostTranslations.toggle(post) }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = cs.primary)
+        } else {
+            Icon(
+                Icons.Rounded.Translate,
+                if (translated) tr("Show original", "显示原文") else tr("Translate", "翻译"),
+                Modifier.size(19.dp),
+                tint = if (translated) cs.primary else cs.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Compact cards' row: ⋯, translate, share, save in rounded squares … ▼ score ▲ in circles. */
 @Composable
 private fun CompactCardsActions(p: Post, a: PostActions) {
     val cs = MaterialTheme.colorScheme
@@ -2264,6 +2332,7 @@ private fun CompactCardsActions(p: Post, a: PostActions) {
     val live = rememberCalmLive(p)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SquareAction(Icons.Rounded.MoreVert, tr("More", "更多"), cs.onSurfaceVariant, a::more)
+        CompactTranslateAction(a.post)
         SquareAction(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, a::share)
         SquareAction(
             if (live.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,

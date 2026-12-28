@@ -49,12 +49,18 @@ data class ThreadUiState(
     val translation: Map<String, String>? = null,
     val translatedTo: String? = null,
     val translating: Boolean = false,
-    /** Comments translated one by one (their ⋯ menu): fullname → text, over the thread's translation. */
+    /** Comments translated one by one (their ⋯ / inline button): fullname → text, over the thread's translation. */
     val commentTranslations: Map<String, String> = emptyMap(),
+    /** Post-only translation ("title", "body") triggered independently from the header button. */
+    val postTranslation: Map<String, String>? = null,
+    val translatingPost: Boolean = false,
+    /** Fullnames of comments currently being translated. */
+    val translatingComments: Set<String> = emptySet(),
 ) {
-    /** The texts shown in place of the originals: the thread's translation and single comments'. */
+    /** The texts shown in place of the originals: thread < post-only < single comments. */
     val shownTexts: Map<String, String>?
-        get() = if (translation == null && commentTranslations.isEmpty()) null else (translation ?: emptyMap()) + commentTranslations
+        get() = if (translation == null && postTranslation == null && commentTranslations.isEmpty()) null
+        else (translation ?: emptyMap()) + (postTranslation ?: emptyMap()) + commentTranslations
 }
 
 /** A user whose comments a thread leaves out (#453): [reason] "blocked" or "user" (hidden from their ⋯). */
@@ -364,7 +370,59 @@ class CommentsViewModel(
     }
 
     /**
-     * One comment's ⋯ → Translate: in its own language's terms (a thread can
+     * Header Translate button: translates ONLY the post's title and body,
+     * independently of the whole-thread translation button.
+     */
+    fun translatePostOnly(pick: suspend (List<String>) -> String?) {
+        if (_state.value.postTranslation != null) {
+            _state.update { it.copy(postTranslation = null) }
+            return
+        }
+        val post = _state.value.thread?.post ?: return
+        if (_state.value.translatingPost) return
+        viewModelScope.launch {
+            val ctx = app.context
+            _state.update { it.copy(translatingPost = true) }
+            try {
+                val from = Translate.detect(ctx, "${post.title}\n${post.selftext}") ?: language
+                if (from == null) {
+                    snack(tr("Couldn't tell which language this post is in", "无法识别此帖子的语言"))
+                    return@launch
+                }
+                val targets = Translate.targets(ctx, from)
+                val to = when (targets.size) {
+                    0 -> {
+                        snack(Translate.noTargets(from))
+                        return@launch
+                    }
+                    1 -> targets.single()
+                    else -> pick(targets) ?: return@launch
+                }
+                val texts = if (post.selftext.isNotEmpty()) listOf(post.title, post.selftext) else listOf(post.title)
+                val out = try {
+                    Translate.translate(ctx, texts, from, to)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    snack(tr("Couldn't translate: ${e.message}", "翻译失败：${e.message}"))
+                    return@launch
+                }
+                if (out == null) {
+                    Translate.explainFailure(ctx, from, to)
+                    return@launch
+                }
+                val map = HashMap<String, String>()
+                map["title"] = out.first()
+                if (post.selftext.isNotEmpty() && out.size > 1) map["body"] = out[1]
+                _state.update { it.copy(postTranslation = map) }
+            } finally {
+                _state.update { it.copy(translatingPost = false) }
+            }
+        }
+    }
+
+    /**
+     * One comment's Translate button: in its own language's terms (a thread can
      * mix them); [pick] chooses when there are two languages to offer.
      */
     fun translateComment(fullname: String, pick: suspend (List<String>) -> String?) {
@@ -372,26 +430,32 @@ class CommentsViewModel(
             _state.update { it.copy(commentTranslations = it.commentTranslations - fullname) }
             return
         }
+        if (fullname in _state.value.translatingComments) return
         val c = _state.value.thread?.let { t -> CommentTree.flatten(t.comments, emptySet()).firstOrNull { it.fullname == fullname } } ?: return
         viewModelScope.launch {
-            val ctx = app.context
-            val from = Translate.detect(ctx, c.body) ?: language
-            if (from == null) return@launch snack(tr("Couldn't tell which language this comment is in", "无法识别该评论的语言"))
-            val targets = Translate.targets(ctx, from)
-            val to = when (targets.size) {
-                0 -> return@launch snack(Translate.noTargets(from))
-                1 -> targets.single()
-                else -> pick(targets) ?: return@launch
+            _state.update { it.copy(translatingComments = it.translatingComments + fullname) }
+            try {
+                val ctx = app.context
+                val from = Translate.detect(ctx, c.body) ?: language
+                if (from == null) return@launch snack(tr("Couldn't tell which language this comment is in", "无法识别该评论的语言"))
+                val targets = Translate.targets(ctx, from)
+                val to = when (targets.size) {
+                    0 -> return@launch snack(Translate.noTargets(from))
+                    1 -> targets.single()
+                    else -> pick(targets) ?: return@launch
+                }
+                val out = try {
+                    Translate.translate(ctx, listOf(c.body), from, to)?.single()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    return@launch snack(tr("Couldn't translate: ${e.message}", "翻译失败：${e.message}"))
+                }
+                if (out == null) return@launch snack(tr("Couldn't translate this comment", "无法翻译该评论"))
+                _state.update { it.copy(commentTranslations = it.commentTranslations + (fullname to out)) }
+            } finally {
+                _state.update { it.copy(translatingComments = it.translatingComments - fullname) }
             }
-            val out = try {
-                Translate.translate(ctx, listOf(c.body), from, to)?.single()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                return@launch snack(tr("Couldn't translate: ${e.message}", "翻译失败：${e.message}"))
-            }
-            if (out == null) return@launch snack(tr("Couldn't translate this comment", "无法翻译该评论"))
-            _state.update { it.copy(commentTranslations = it.commentTranslations + (fullname to out)) }
         }
     }
 
@@ -501,7 +565,13 @@ class CommentsViewModel(
         }
         // Its translations are of the old text: dropped, and the new text translated when the thread is shown translated.
         translations.values.forEach { it.remove(key) }
-        _state.update { it.copy(translation = it.translation?.minus(key), commentTranslations = it.commentTranslations - fullname) }
+        _state.update {
+            it.copy(
+                translation = it.translation?.minus(key),
+                postTranslation = it.postTranslation?.minus(key)?.takeIf { m -> m.isNotEmpty() },
+                commentTranslations = it.commentTranslations - fullname,
+            )
+        }
         _state.value.translatedTo?.let(::translate)
     }
 
