@@ -621,8 +621,8 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
                     position = settings.threadFabPosition,
                     onComment = { actions.replyToPost() },
                     onTop = { scope.launch { listState.animateScrollToItem(0) } },
-                    onSummarize = if (thread != null && !aiKey.isNullOrEmpty()) ({ showSummarySheet(thread.post, allComments()) }) else null,
-                    onAsk = if (thread != null && !aiKey.isNullOrEmpty()) ({ showAskSheet(thread.post, allComments()) { id ->
+                    onSummarize = if (settings.threadAiSummarize && thread != null && !aiKey.isNullOrEmpty()) ({ showSummarySheet(thread.post, allComments()) }) else null,
+                    onAsk = if (settings.threadAiAsk && thread != null && !aiKey.isNullOrEmpty()) ({ showAskSheet(thread.post, allComments()) { id ->
                         vm.expandTo(id) // a cited comment may be inside a collapsed thread
                         revealId = id
                     } }) else null,
@@ -632,7 +632,7 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
                         prevTopLevel()
                     },
                     onPrevTop = ::prevTopLevel,
-                    expanded = fab.expanded,
+                    expanded = settings.threadFabExpand && fab.expanded,
                 ) }
             }
         },
@@ -2155,7 +2155,7 @@ private fun CommentTile(
                 // New since your last visit: a dot at the row's end (#415), before a collapsed one's ↕.
                 val newDot = isNew && settings.commentBadges
                 if (newDot) NewDot()
-                if (collapsed) {
+                if (collapsed && settings.commentCollapseButtons) {
                     if (newDot) Spacer(Modifier.width(6.dp))
                     Icon(Icons.Rounded.UnfoldMore, tr("Expand", "展开"), Modifier.size(16.dp), tint = cs.onSurfaceVariant)
                 }
@@ -2174,10 +2174,10 @@ private fun CommentTile(
                     ScaledText(TextKind.COMMENT) { BodyWithMedia(comment.body, comment.media, nav, maxMedia = 3) }
                 }
                 if (!buttonsOnTap) {
-                    CommentActionsRow(comment, isOwn, actions)
+                    CommentActionsRow(comment, isOwn, actions, settings.commentCollapseButtons)
                 } else {
                     // Shown and hidden with a slide and fade, not a jump (#244).
-                    AnimatedVisibility(showButtons, enter = commentButtonsIn, exit = commentButtonsOut) { CommentActionsRow(comment, isOwn, actions) }
+                    AnimatedVisibility(showButtons, enter = commentButtonsIn, exit = commentButtonsOut) { CommentActionsRow(comment, isOwn, actions, settings.commentCollapseButtons) }
                     AnimatedVisibility(!showButtons, enter = commentButtonsIn, exit = commentButtonsOut) { Spacer(Modifier.height(8.dp)) }
                 }
             } else {
@@ -2311,7 +2311,7 @@ internal fun FlairChip(flair: UserFlair, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions) {
+private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions, showCollapse: Boolean = true) {
     val cs = MaterialTheme.colorScheme
     val votes = LocalVoteColors.current
     val up = c.likes == true
@@ -2332,8 +2332,8 @@ private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val score = if (c.scoreHidden) "–" else compactNumber(c.score)
     val replyLabel = tr("Reply", "回复")
-    // Padding, ↑ ↓, Reply's icon and padding, Collapse, Save, ⋯.
-    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * 3, score to 12.sp, replyLabel to 12.5.sp)
+    // Padding, ↑ ↓, Reply's icon and padding, Collapse (optional), Save, ⋯.
+    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * (if (showCollapse) 3 else 2), score to 12.sp, replyLabel to 12.5.sp)
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         small(Icons.Rounded.ArrowUpward, tr("Upvote", "赞同"), if (up) votes.up else cs.onSurfaceVariant, up, vote = 1) { actions.vote(c, 1) }
         Text(
@@ -2356,7 +2356,7 @@ private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions
             }
         }
         Spacer(Modifier.weight(1f))
-        small(Icons.Rounded.UnfoldLess, tr("Collapse thread", "折叠讨论串"), cs.onSurfaceVariant) { actions.toggle(c) }
+        if (showCollapse) small(Icons.Rounded.UnfoldLess, tr("Collapse thread", "折叠讨论串"), cs.onSurfaceVariant) { actions.toggle(c) }
         small(
             if (c.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
             if (c.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
@@ -2777,7 +2777,7 @@ private fun CalmCommentRow(
                 val newDot = isNew && settings.commentBadges
                 if (newDot) NewDot()
                 // It grows in where the row ends, rather than jumping there (#434).
-                AnimatedVisibility(collapsed, enter = fadeIn() + scaleIn(initialScale = 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.6f)) {
+                if (settings.commentCollapseButtons) AnimatedVisibility(collapsed, enter = fadeIn() + scaleIn(initialScale = 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.6f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (newDot) Spacer(Modifier.width(6.dp))
                         CollapsePill(Icons.Rounded.UnfoldMore, tr("Expand", "展开"), toggle)
@@ -2821,8 +2821,8 @@ private fun CalmCommentRow(
             // is narrow: the words go, the icons stay, so ⋯ (Edit, Delete…) isn't pushed off
             // the edge (#215: a reply you'd just posted, often the deepest, had none).
             // Shown and hidden with a slide and fade, not a jump (#244).
-            if (buttonsOnTap) AnimatedVisibility(showButtons, enter = commentButtonsIn, exit = commentButtonsOut) { CalmCommentButtons(comment, isOwn, actions, toggle) }
-            else CalmCommentButtons(comment, isOwn, actions, toggle)
+            if (buttonsOnTap) AnimatedVisibility(showButtons, enter = commentButtonsIn, exit = commentButtonsOut) { CalmCommentButtons(comment, isOwn, actions, toggle, settings.commentCollapseButtons) }
+            else CalmCommentButtons(comment, isOwn, actions, toggle, settings.commentCollapseButtons)
         }
         below?.invoke()
     }
@@ -2832,7 +2832,7 @@ private fun CalmCommentRow(
 
 /** Calm's ↑ score ↓ · Reply · Collapse · ⋯ under a comment. */
 @Composable
-private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: ThreadActions, toggle: () -> Unit) {
+private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: ThreadActions, toggle: () -> Unit, showCollapse: Boolean = true) {
     val cs = MaterialTheme.colorScheme
     val votes = LocalVoteColors.current
     val up = comment.likes == true
@@ -2843,9 +2843,13 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
             val score = if (comment.scoreHidden) "–" else compactNumber(comment.score)
             val replyLabel = tr("Reply", "回复")
             val collapseLabel = tr("Collapse", "折叠")
-            // ↑ ↓, the gap, Reply's icon and padding, Collapse's icon and padding, the saved mark, ⋯.
-            val icons = 32.dp * 2 + 6.dp + 36.dp + 42.dp + (if (comment.saved) 16.dp else 0.dp) + 32.dp
-            val compact = !wordsFit(maxWidth, icons, score to 12.5.sp, replyLabel to 12.5.sp, collapseLabel to 12.sp)
+            // ↑ ↓, the gap, Reply's icon and padding, Collapse's icon and padding (optional), the saved mark, ⋯.
+            val icons = 32.dp * 2 + 6.dp + 36.dp + (if (showCollapse) 42.dp else 0.dp) + (if (comment.saved) 16.dp else 0.dp) + 32.dp
+            val compact = if (showCollapse) {
+                !wordsFit(maxWidth, icons, score to 12.5.sp, replyLabel to 12.5.sp, collapseLabel to 12.sp)
+            } else {
+                !wordsFit(maxWidth, icons, score to 12.5.sp, replyLabel to 12.5.sp)
+            }
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val muted = cs.onSurfaceVariant
                 // A vote colours its arrow and the score, with no circle behind it (#141).
@@ -2878,7 +2882,7 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
                 }
                 Spacer(Modifier.weight(1f))
                 if (comment.saved) Icon(Icons.Rounded.Bookmark, tr("Saved", "已收藏"), Modifier.size(16.dp), tint = cs.primary)
-                CollapsePill(Icons.Rounded.UnfoldLess, collapseLabel, toggle, compact)
+                if (showCollapse) CollapsePill(Icons.Rounded.UnfoldLess, collapseLabel, toggle, compact)
                 Box {
                     Box(Modifier.size(32.dp).clip(CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.MoreHoriz, tr("More", "更多"), Modifier.size(16.dp), tint = muted)

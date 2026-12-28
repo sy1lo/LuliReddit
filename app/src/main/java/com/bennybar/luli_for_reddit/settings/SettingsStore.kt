@@ -160,6 +160,10 @@ class SettingsStore(private val p: Prefs) {
             threadJumpOp = b("threadJumpOp", d.threadJumpOp),
             threadJumpMine = b("threadJumpMine", d.threadJumpMine),
             threadJumpNew = b("threadJumpNew", d.threadJumpNew),
+            threadAiSummarize = b("threadAiSummarize", d.threadAiSummarize),
+            threadAiAsk = b("threadAiAsk", d.threadAiAsk),
+            threadFabExpand = b("threadFabExpand", d.threadFabExpand),
+            commentCollapseButtons = b("commentCollapseButtons", d.commentCollapseButtons),
             commentBadges = b("commentBadges", d.commentBadges),
             userFlairsComments = b("userFlairsComments", d.userFlairsComments),
             userFlairsPosts = b("userFlairsPosts", d.userFlairsPosts),
@@ -417,6 +421,10 @@ class SettingsStore(private val p: Prefs) {
     fun setThreadJumpOp(v: Boolean) { p.setBool("threadJumpOp", v); set { it.copy(threadJumpOp = v) } }
     fun setThreadJumpMine(v: Boolean) { p.setBool("threadJumpMine", v); set { it.copy(threadJumpMine = v) } }
     fun setThreadJumpNew(v: Boolean) { p.setBool("threadJumpNew", v); set { it.copy(threadJumpNew = v) } }
+    fun setThreadAiSummarize(v: Boolean) { p.setBool("threadAiSummarize", v); set { it.copy(threadAiSummarize = v) } }
+    fun setThreadAiAsk(v: Boolean) { p.setBool("threadAiAsk", v); set { it.copy(threadAiAsk = v) } }
+    fun setThreadFabExpand(v: Boolean) { p.setBool("threadFabExpand", v); set { it.copy(threadFabExpand = v) } }
+    fun setCommentCollapseButtons(v: Boolean) { p.setBool("commentCollapseButtons", v); set { it.copy(commentCollapseButtons = v) } }
     fun setCommentBadges(v: Boolean) { p.setBool("commentBadges", v); set { it.copy(commentBadges = v) } }
     fun setUserFlairsComments(v: Boolean) { p.setBool("userFlairsComments", v); set { it.copy(userFlairsComments = v) } }
     fun setUserFlairsPosts(v: Boolean) { p.setBool("userFlairsPosts", v); set { it.copy(userFlairsPosts = v) } }

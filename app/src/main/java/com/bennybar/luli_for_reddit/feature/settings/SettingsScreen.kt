@@ -1412,9 +1412,33 @@ fun SettingsList(
         tile("Floating button in threads", "帖子内悬浮按钮", s.threadFab.label, icon = Icons.Outlined.ModeComment, onClick = launch {
             pickOption(ThreadFab.entries.map { PickOption(it, it.label) }, s.threadFab)?.let(ctrl::setThreadFab)
         })
+        if (s.threadFab != ThreadFab.OFF) switch(
+            "Expand thread button on scroll", "帖子悬浮按钮随滑动展开",
+            "Off: keep it as a compact icon button without text labels",
+            "关闭后始终保持纯图标紧凑样式，不再随上下滑动展开文字",
+            Icons.Rounded.UnfoldLess, s.threadFabExpand, ctrl::setThreadFabExpand,
+        )
         tile("Thread buttons position", "帖子按钮位置", s.threadFabPosition.label, icon = Icons.Rounded.KeyboardArrowDown, onClick = launch {
             pickOption(ThreadFabPosition.entries.map { PickOption(it, it.label) }, s.threadFabPosition)?.let(ctrl::setThreadFabPosition)
         })
+        switch(
+            "AI summarize button in threads", "帖子内 AI 总结按钮",
+            "Show the summarize button (sparkles icon) in the floating thread toolbar",
+            "在帖子悬浮工具栏中显示 AI 总结按钮（星光图标）",
+            Icons.Rounded.AutoAwesome, s.threadAiSummarize, ctrl::setThreadAiSummarize,
+        )
+        switch(
+            "AI ask button in threads", "帖子内 AI 提问按钮",
+            "Show the ask button (chat icon) in the floating thread toolbar",
+            "在帖子悬浮工具栏中显示围绕此帖提问按钮（气泡图标）",
+            Icons.Outlined.Forum, s.threadAiAsk, ctrl::setThreadAiAsk,
+        )
+        switch(
+            "Comment collapse/expand buttons", "评论区折叠/展开按钮",
+            "Show the Collapse and Expand buttons on comments. Off: tap, long-press or swipe to toggle",
+            "在评论上显示「折叠」和「展开」按钮；关闭后仍可通过点击、长按或滑动来切换",
+            Icons.Rounded.UnfoldLess, s.commentCollapseButtons, ctrl::setCommentCollapseButtons,
+        )
         switch(
             "Next comment button", "下一条评论按钮",
             "Jump to the next top-level comment in threads (long-press: the previous one)",

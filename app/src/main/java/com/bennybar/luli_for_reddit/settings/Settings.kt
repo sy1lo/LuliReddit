@@ -416,6 +416,10 @@ data class Settings(
     val threadJumpOp: Boolean = true, // show OP comments jump button in thread toolbar
     val threadJumpMine: Boolean = true, // show your comments jump button in thread toolbar
     val threadJumpNew: Boolean = true, // the thread toolbar's "X new" comments stepper (#401)
+    val threadAiSummarize: Boolean = true, // show AI summarize button in thread toolbar
+    val threadAiAsk: Boolean = true, // show AI ask button in thread toolbar
+    val threadFabExpand: Boolean = true, // thread floating button expands to show its label while scrolling
+    val commentCollapseButtons: Boolean = true, // show Collapse/Expand buttons on comments
     val commentBadges: Boolean = true, // OP and NEW beside commenters' names (#412)
     val userFlairsComments: Boolean = true, // commenters' flairs beside their names (#415)
     val userFlairsPosts: Boolean = true, // posters' flairs on post cards and the post page (#415)
