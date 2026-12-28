@@ -103,6 +103,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.routeForRedditUrl
 import com.bennybar.luli_for_reddit.core.timeAgo
 import com.bennybar.luli_for_reddit.feature.post.confirmBlockUser
@@ -149,12 +150,12 @@ class UserAboutViewModel(private val username: String) : ViewModel() {
                 val user = app.repository.getUserAbout(username)
                 // A suspended account still answers, with only its name (no join date):
                 // say so, not "0 karma, joined 1970".
-                if (user.createdUtc == 0L) Async.Error(UserGone("u/$username has been suspended.")) else Async.Data(user)
+                if (user.createdUtc == 0L) Async.Error(UserGone(tr("u/$username has been suspended.", "u/$username 已被封禁。"))) else Async.Data(user)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Reddit's 404: no such account, or a deleted one.
-                Async.Error(if ((e as? RedditApiException)?.statusCode == 404) UserGone("u/$username doesn't exist or has been deleted.") else e)
+                Async.Error(if ((e as? RedditApiException)?.statusCode == 404) UserGone(tr("u/$username doesn't exist or has been deleted.", "u/$username 不存在或已被删除。")) else e)
             }
         }
     }
@@ -184,37 +185,37 @@ fun UserScreen(username: String) {
         // Their posts, as your Profile's search finds yours; the search page grows out of it (#285).
         if (bannerHeader) {
             IconButton(onClick = { nav.push(Route.Search(query = "author:$username")) }, Modifier.searchMorphSource()) {
-                Icon(SearchIcon, "Search u/$username's posts")
+                Icon(SearchIcon, tr("Search u/$username's posts", "搜索 u/$username 的帖子"))
             }
         }
         // Your own page has only Share; anyone else's actions go in ⋯, like a
         // subreddit's, instead of four icons crowding the name (#275).
         if (isSelf) {
-            IconButton(onClick = share) { Icon(Icons.Outlined.Share, "Share") }
+            IconButton(onClick = share) { Icon(Icons.Outlined.Share, tr("Share", "分享")) }
         } else {
             IconButton(onClick = {
                 showBarMenu(
                     listOfNotNull(
-                        MenuAction(Icons.Rounded.MailOutline, "Send message") { nav.push(Route.ComposeMessage(to = username)) },
+                        MenuAction(Icons.Rounded.MailOutline, tr("Send message", "发送私信")) { nav.push(Route.ComposeMessage(to = username)) },
                         // The banner header has it in the bar; here it's in the menu.
-                        if (bannerHeader) null else MenuAction(SearchIcon, "Search posts") { nav.push(Route.Search(query = "author:$username")) },
+                        if (bannerHeader) null else MenuAction(SearchIcon, tr("Search posts", "搜索帖子")) { nav.push(Route.Search(query = "author:$username")) },
                         // Their media posts, paged through as a feed's (#465).
-                        MenuAction(Icons.Outlined.VideoLibrary, "Browse media") {
+                        MenuAction(Icons.Outlined.VideoLibrary, tr("Browse media", "浏览媒体")) {
                             posts.source?.let { openPagedMediaBrowser(nav, "u_$username", it, posts.listState) }
                         },
-                        MenuAction(Icons.Outlined.Share, "Share", onClick = share),
+                        MenuAction(Icons.Outlined.Share, tr("Share", "分享"), onClick = share),
                         // #406
-                        MenuAction(Icons.Outlined.Palette, "Colour user") { scope.launch { pickUserColor(username) } },
+                        MenuAction(Icons.Outlined.Palette, tr("Colour user", "标记用户颜色")) { scope.launch { pickUserColor(username) } },
                         // #221
-                        MenuAction(Icons.Outlined.Flag, "Report user") {
+                        MenuAction(Icons.Outlined.Flag, tr("Report user", "举报用户")) {
                             scope.launch { showReportDialog("u/$username") { app.repository.reportUser(username, it) } }
                         },
                         // Unblocked here too (#472): the website was the only way back.
-                        if (blocked) MenuAction(Icons.Rounded.Block, "Unblock user") { scope.launch { unblockUser(username) } }
-                        else MenuAction(Icons.Rounded.Block, "Block user") { scope.launch { confirmBlockUser(username) } },
+                        if (blocked) MenuAction(Icons.Rounded.Block, tr("Unblock user", "取消屏蔽用户")) { scope.launch { unblockUser(username) } }
+                        else MenuAction(Icons.Rounded.Block, tr("Block user", "屏蔽用户")) { scope.launch { confirmBlockUser(username) } },
                     ),
                 )
-            }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+            }) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) }
         }
     }
 
@@ -223,7 +224,7 @@ fun UserScreen(username: String) {
             UserProfileBody(
                 username, Modifier.fillMaxSize(),
                 bannerBar = BannerBar(
-                    leading = { IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                    leading = { IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) } },
                     actions = actions,
                 ),
                 posts = posts,
@@ -345,7 +346,7 @@ fun UserProfileBody(
         if (bannerBar != null) {
             UserHeaderBar(
                 title, username, user, canFollow = !isSelf && me.isNotEmpty(), onSwitchAccount, bannerBar,
-                onFollowed = { on -> followPill = "${if (on) "Followed" else "Unfollowed"} ${userName(username)}" },
+                onFollowed = { on -> followPill = if (on) tr("Followed ${userName(username)}", "已关注 ${userName(username)}") else tr("Unfollowed ${userName(username)}", "已取消关注 ${userName(username)}") },
                 onTop = { tapTop.value++ },
             )
         }
@@ -367,8 +368,8 @@ fun UserProfileBody(
                     Loading()
                 }
                 is Async.Error -> Row(Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Could not load profile: ${friendlyError(a.error)}", Modifier.weight(1f))
-                    TextButton(onClick = vm::retry) { Text("Retry") }
+                    Text(tr("Could not load profile: ${friendlyError(a.error)}", "无法加载个人资料：${friendlyError(a.error)}"), Modifier.weight(1f))
+                    TextButton(onClick = vm::retry) { Text(tr("Retry", "重试")) }
                 }
                 // Under the banner header, only the user's description, as a community's (#277).
                 is Async.Data -> if (bannerBar != null) {
@@ -413,11 +414,11 @@ fun UserProfileBody(
             ) {
                 Icon(Icons.Rounded.Block, null, Modifier.size(40.dp), tint = cs.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                Text("${userName(username)} is blocked", style = MaterialTheme.typography.titleMedium)
+                Text(tr("${userName(username)} is blocked", "已屏蔽 ${userName(username)}"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
-                Text("You don't see their posts and comments.", color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(tr("You don't see their posts and comments.", "你将不会看到对方的帖子和评论。"), color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { scope.launch { unblockUser(username) } }) { Text("Unblock") }
+                Button(onClick = { scope.launch { unblockUser(username) } }) { Text(tr("Unblock", "取消屏蔽")) }
             }
         } else
         // A drag from the start edge is the side bar's on the Profile tab (#158).
@@ -435,7 +436,7 @@ fun UserProfileBody(
                     itemKey = Post::id,
                     listModifier = listModifier,
                     scrollTop = toTop,
-                    emptyLabel = "No posts yet",
+                    emptyLabel = tr("No posts yet", "暂无帖子"),
                     staleAfterMillis = staleAfter,
                 ) { PostCard(it) }
                 "Comments" -> PagedList(
@@ -445,7 +446,7 @@ fun UserProfileBody(
                     itemKey = Comment::fullname,
                     listModifier = listModifier,
                     scrollTop = toTop,
-                    emptyLabel = "No comments yet",
+                    emptyLabel = tr("No comments yet", "暂无评论"),
                     staleAfterMillis = staleAfter,
                     // Connected rows as the Inbox's (#321).
                     itemSpacing = 0.dp,
@@ -459,7 +460,7 @@ fun UserProfileBody(
                     itemKey = { if (it is Post) it.fullname else (it as Comment).fullname },
                     listModifier = listModifier,
                     scrollTop = toTop,
-                    emptyLabel = "Nothing saved",
+                    emptyLabel = tr("Nothing saved", "暂无收藏"),
                     staleAfterMillis = staleAfter,
                     contentType = { if (it is Post) "post" else "comment" },
                 ) { item -> if (item is Post) PostCard(item) else ProfileCommentCard(item as Comment) }
@@ -471,7 +472,7 @@ fun UserProfileBody(
                     itemKey = Post::id,
                     listModifier = listModifier,
                     scrollTop = toTop,
-                    emptyLabel = "Nothing upvoted",
+                    emptyLabel = tr("Nothing upvoted", "暂无赞同"),
                     staleAfterMillis = staleAfter,
                 ) { PostCard(it) }
                 else -> PagedList(
@@ -482,7 +483,7 @@ fun UserProfileBody(
                     itemKey = Post::id,
                     listModifier = listModifier,
                     scrollTop = toTop,
-                    emptyLabel = "Nothing downvoted",
+                    emptyLabel = tr("Nothing downvoted", "暂无反对"),
                     staleAfterMillis = staleAfter,
                 ) { PostCard(it) }
             }
@@ -537,7 +538,7 @@ private fun ProfileHeader(user: RedditUser, canFollow: Boolean, onSwitchAccount:
                 Row(
                     Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClickLabel = "Switch or add account", onClick = onSwitchAccount),
+                        .clickable(onClickLabel = tr("Switch or add account", "切换或添加账号"), onClick = onSwitchAccount),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(userName(user.name), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -546,11 +547,11 @@ private fun ProfileHeader(user: RedditUser, canFollow: Boolean, onSwitchAccount:
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "${compactNumber(user.linkKarma)} post · ${compactNumber(user.commentKarma)} comment karma",
+                tr("${compactNumber(user.linkKarma)} post · ${compactNumber(user.commentKarma)} comment karma", "${compactNumber(user.linkKarma)} 发帖 · ${compactNumber(user.commentKarma)} 评论 Karma"),
                 color = cs.onSurfaceVariant,
             )
             Text(
-                "Joined ${SimpleDateFormat("MMM yyyy", LocalConfiguration.current.locales[0]).format(Date(user.createdUtc))}",
+                tr("Joined ", "加入于 ") + SimpleDateFormat(tr("MMM yyyy", "yyyy年M月"), LocalConfiguration.current.locales[0]).format(Date(user.createdUtc)),
                 fontSize = 12.sp,
                 color = cs.onSurfaceVariant,
             )
@@ -569,7 +570,7 @@ private fun ProfileHeader(user: RedditUser, canFollow: Boolean, onSwitchAccount:
                         throw e
                     } catch (e: Exception) {
                         following = !next
-                        nav.showActionError(if (next) "follow" else "unfollow", e)
+                        nav.showActionError(if (next) tr("follow", "关注") else tr("unfollow", "取消关注"), e)
                     } finally {
                         busy = false
                     }
@@ -577,7 +578,7 @@ private fun ProfileHeader(user: RedditUser, canFollow: Boolean, onSwitchAccount:
             }
             // One toggle: its shape and fill change with the state, and it reads as on/off.
             ToggleButton(checked = following, onCheckedChange = { toggle() }, enabled = !busy) {
-                Text(if (following) "Following" else "Follow")
+                Text(if (following) tr("Following", "已关注") else tr("Follow", "关注"))
             }
         }
     }
@@ -604,7 +605,7 @@ private fun ProfileCommentCard(comment: Comment) {
                 Text(comment.linkTitle, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
             }
             Text(
-                "${subredditName(comment.subreddit)} · ${compactNumber(vote?.score ?: comment.score)} pts · ${timeAgo(comment.createdUtc)}",
+                tr("${subredditName(comment.subreddit)} · ${compactNumber(vote?.score ?: comment.score)} pts · ${timeAgo(comment.createdUtc)}", "${subredditName(comment.subreddit)} · ${compactNumber(vote?.score ?: comment.score)} 分 · ${timeAgo(comment.createdUtc)}"),
                 fontSize = 12.sp,
                 color = when (likes) { true -> voteColors.up; false -> voteColors.down; null -> cs.onSurfaceVariant },
             )
@@ -619,6 +620,15 @@ private fun ProfileCommentCard(comment: Comment) {
  * otherwise stay put. Material's scrollable tab row re-centres the picked tab on every
  * switch, so the whole row slid sideways as you moved between them.
  */
+private fun userTabLabel(key: String): String = when (key) {
+    "Posts" -> tr("Posts", "帖子")
+    "Comments" -> tr("Comments", "评论")
+    "Saved" -> tr("Saved", "已收藏")
+    "Upvoted" -> tr("Upvoted", "已赞同")
+    "Downvoted" -> tr("Downvoted", "已反对")
+    else -> key
+}
+
 @Composable
 private fun StableTabRow(tabs: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -657,7 +667,7 @@ private fun StableTabRow(tabs: List<String>, selected: Int, modifier: Modifier =
                         selectedContentColor = cs.primary,
                         unselectedContentColor = cs.onSurfaceVariant,
                         text = {
-                            Text(t, maxLines = 1, modifier = Modifier.onPlaced { c -> span(c)?.let { textSpans[i] = it } })
+                            Text(userTabLabel(t), maxLines = 1, modifier = Modifier.onPlaced { c -> span(c)?.let { textSpans[i] = it } })
                         },
                     )
                 }

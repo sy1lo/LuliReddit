@@ -2,6 +2,7 @@ package com.bennybar.luli_for_reddit.feature.feed
 
 import kotlinx.coroutines.launch
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -99,33 +100,33 @@ fun MultiredditScreen(username: String, name: String) {
                         val mine = username.equals(app.session.username, ignoreCase = true)
                         if (mine) {
                             IconButton(onClick = { nav.push(Route.ManageMultireddit(username, name)) }) {
-                                Icon(Icons.Rounded.Tune, "Manage")
+                                Icon(Icons.Rounded.Tune, tr("Manage", "管理"))
                             }
                         } else if (!app.session.username.isEmpty()) {
                             // Someone's public feed: make your own copy of it (Reddit's "Copy custom feed").
                             IconButton(onClick = {
                                 scope.launch {
-                                    val e = editFeedDialog("Copy to your feeds", "Copy", name.replace('_', ' '), "", "private") ?: return@launch
+                                    val e = editFeedDialog(tr("Copy to your feeds", "复制到我的订阅"), tr("Copy", "复制"), name.replace('_', ' '), "", "private") ?: return@launch
                                     try {
                                         app.repository.copyMultireddit("/user/$username/m/$name", app.session.username, e.displayName)
                                         app.feed.loadMultireddits(force = true)
-                                        nav.showSnackbar("Copied to your custom feeds")
+                                        nav.showSnackbar(tr("Copied to your custom feeds", "已复制到你的自定义订阅"))
                                     } catch (ex: Exception) {
-                                        nav.showActionError("copy the feed", ex)
+                                        nav.showActionError(tr("copy the feed", "复制订阅"), ex)
                                     }
                                 }
-                            }) { Icon(Icons.Rounded.ContentCopy, "Copy to your feeds") }
+                            }) { Icon(Icons.Rounded.ContentCopy, tr("Copy to your feeds", "复制到我的订阅")) }
                         }
                         IconButton(onClick = {
                             showBarMenu(
                                 listOf(
-                                    MenuAction(Icons.Outlined.VideoLibrary, "Browse media") { openMediaBrowser(nav, feedKey, listState) },
-                                    MenuAction(Icons.Outlined.Share, "Share link", half = true) { nav.share("https://www.reddit.com/user/$username/m/$name/") },
-                                    MenuAction(Icons.Outlined.Settings, "Settings", half = true) { nav.push(Route.Settings) },
+                                    MenuAction(Icons.Outlined.VideoLibrary, tr("Browse media", "浏览媒体")) { openMediaBrowser(nav, feedKey, listState) },
+                                    MenuAction(Icons.Outlined.Share, tr("Share link", "分享链接"), half = true) { nav.share("https://www.reddit.com/user/$username/m/$name/") },
+                                    MenuAction(Icons.Outlined.Settings, tr("Settings", "设置"), half = true) { nav.push(Route.Settings) },
                                 ),
                                 quickSwitches = true,
                             )
-                        }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                        }) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) }
                     },
                 )
             }

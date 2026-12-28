@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.home.icon
 import com.bennybar.luli_for_reddit.settings.SideBarItem
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -34,16 +35,22 @@ internal fun showSideBarItems() {
         OverlaySheet<Unit>(done = { dismiss() }) { _ ->
             val s by app.settings.state.collectAsStateWithLifecycle()
             val items = s.sideBarItems
-            SectionHeader("Side bar entries", "Shown under the tabs, in this order")
+            SectionHeader(
+                tr("Side bar entries", "侧边栏项目"),
+                tr("Shown under the tabs, in this order", "按此顺序显示在标签页下方"),
+            )
             items.forEachIndexed { i, entry ->
                 key(entry.item) {
                     val locked = entry.item == SideBarItem.SETTINGS
                     SettingTile(
                         entry.item.label,
                         subtitle = when {
-                            locked -> "Always shown"
+                            locked -> tr("Always shown", "始终显示")
                             entry.item == SideBarItem.RECENTLY_VISITED && !s.showRecentlyVisited ->
-                                "Hidden everywhere while Data & storage › Recently visited is off"
+                                tr(
+                                    "Hidden everywhere while Data & storage › Recently visited is off",
+                                    "当“数据与存储 › 最近访问”关闭时，所有位置均会隐藏",
+                                )
                             else -> null
                         },
                         icon = entry.item.icon,
@@ -52,11 +59,11 @@ internal fun showSideBarItems() {
                                 IconButton(
                                     onClick = { app.settings.setSideBarItems(items.toMutableList().apply { add(i - 1, removeAt(i)) }) },
                                     enabled = i > 0,
-                                ) { Icon(Icons.Rounded.KeyboardArrowUp, "Move up") }
+                                ) { Icon(Icons.Rounded.KeyboardArrowUp, tr("Move up", "上移")) }
                                 IconButton(
                                     onClick = { app.settings.setSideBarItems(items.toMutableList().apply { add(i + 1, removeAt(i)) }) },
                                     enabled = i < items.lastIndex,
-                                ) { Icon(Icons.Rounded.KeyboardArrowDown, "Move down") }
+                                ) { Icon(Icons.Rounded.KeyboardArrowDown, tr("Move down", "下移")) }
                                 Switch(
                                     checked = entry.shown,
                                     onCheckedChange = { v -> app.settings.setSideBarItems(items.toMutableList().apply { set(i, entry.copy(shown = v)) }) },
@@ -68,7 +75,7 @@ internal fun showSideBarItems() {
                     )
                 }
             }
-            TextButton(onClick = { app.settings.setSideBarItems(null) }, Modifier.padding(start = 12.dp)) { Text("Reset to default") }
+            TextButton(onClick = { app.settings.setSideBarItems(null) }, Modifier.padding(start = 12.dp)) { Text(tr("Reset to default", "恢复默认")) }
             Spacer(Modifier.height(12.dp))
         }
     }

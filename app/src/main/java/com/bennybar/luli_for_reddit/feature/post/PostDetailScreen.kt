@@ -273,6 +273,7 @@ import com.bennybar.luli_for_reddit.core.BodySegment
 import com.bennybar.luli_for_reddit.core.isGifUrl
 import com.bennybar.luli_for_reddit.core.isVideoUrl
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.COMMENT_SORTS
 import com.bennybar.luli_for_reddit.feature.markdown.IconTooltip
 import com.bennybar.luli_for_reddit.feature.markdown.RedditMarkdown
@@ -438,19 +439,19 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
     // The bar holds on to these: through the latest, as the thread (`flat`) loads and changes.
     val step by rememberUpdatedState<(Int) -> Unit> { stepMatch(it) }
     val search by rememberUpdatedState<(String) -> Unit> { runSearch(it) }
-    val barSearch = rememberBarSearch("Search comments", queryState, onSearch = { step(1) }) {
+    val barSearch = rememberBarSearch(tr("Search comments", "搜索评论"), queryState, onSearch = { step(1) }) {
         val total = matchIds.size
         if (queryState.value.isNotBlank()) {
             Text(if (total == 0) "0/0" else "${matchPos + 1}/$total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconTooltip("Previous") {
+        IconTooltip(tr("Previous", "上一条")) {
             IconButton(onClick = { step(-1) }, enabled = total > 0, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Rounded.KeyboardArrowUp, "Previous")
+                Icon(Icons.Rounded.KeyboardArrowUp, tr("Previous", "上一条"))
             }
         }
-        IconTooltip("Next") {
+        IconTooltip(tr("Next", "下一条")) {
             IconButton(onClick = { step(1) }, enabled = total > 0, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Rounded.KeyboardArrowDown, "Next")
+                Icon(Icons.Rounded.KeyboardArrowDown, tr("Next", "下一条"))
             }
         }
     }
@@ -556,13 +557,13 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
                 titleContent = {
                     val post = thread?.post ?: initialPost
                     if (post == null) {
-                        Text(if (subreddit == "_") "Post" else subredditName(subreddit), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (subreddit == "_") tr("Post", "帖子") else subredditName(subreddit), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     } else {
                         CommunityInBar(post, lift, calm = settings.postDisplay.isCalm)
                     }
                 },
                 navigation = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 },
                 // Comment search (#341): the 🔍 opens the bar's field, as on Settings and History.
                 // Both from the start, while the comments load (#424).
@@ -576,7 +577,7 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
                             showPostActionsSheet(post, onComment = actions::replyToPost, onSort = {
                                 pickOption(COMMENT_SORTS.map { PickOption(it.first, it.second) }, vm.currentSort)?.let(vm::changeSort)
                             })
-                        }) { Icon(Icons.Rounded.MoreVert, "More") }
+                        }) { Icon(Icons.Rounded.MoreVert, tr("More", "更多")) }
                     }
                 },
             )
@@ -641,11 +642,14 @@ fun PostDetailScreen(subreddit: String, postId: String, focusCommentId: String?)
                 thread == null && ui.error != null && !ui.loading -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            "Could not load this post.\n${friendlyError(ui.error)}",
+                            tr(
+                                "Could not load this post.\n${friendlyError(ui.error)}",
+                                "无法加载此帖子。\n${friendlyError(ui.error)}",
+                            ),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                         Spacer(Modifier.height(16.dp))
-                        Button(onClick = vm::refresh) { Text("Retry") }
+                        Button(onClick = vm::refresh) { Text(tr("Retry", "重试")) }
                     }
                 }
                 // While the comments load, the post we already have (from the feed), in the same
@@ -748,8 +752,8 @@ private fun BoxScope.BackWhereYouLeftOff(visible: Boolean, listState: LazyListSt
     AnimatedVisibility(visible, Modifier.align(Alignment.TopCenter).padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
         Surface(Modifier.swipeAway(onDone), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, shadowElevation = 3.dp) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Back where you left off", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                TextButton(onClick = onTop) { Text("Top") }
+                Text(tr("Back where you left off", "已回到上次阅读位置"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                TextButton(onClick = onTop) { Text(tr("Top", "回到顶部")) }
             }
         }
     }
@@ -976,7 +980,7 @@ private class ThreadActions(val vm: CommentsViewModel?, val nav: AppNavigator, v
     /** ⋯ → Translate / Show original on one comment. */
     fun translate(c: Comment) {
         vm?.translateComment(c.fullname) { targets ->
-            pickOption(targets.map { PickOption(it, "Translate to ${Translate.languageName(it)}") }, null)
+            pickOption(targets.map { PickOption(it, tr("Translate to ${Translate.languageName(it)}", "翻译为${Translate.languageName(it)}")) }, null)
         }
     }
 
@@ -990,7 +994,10 @@ private class ThreadActions(val vm: CommentsViewModel?, val nav: AppNavigator, v
 
     fun hideUser(c: Comment) {
         app.contentFilters.add("user", c.author)
-        nav.showSnackbar("Comments from ${userName(c.author)} hidden", actionLabel = "Undo") {
+        nav.showSnackbar(
+            tr("Comments from ${userName(c.author)} hidden", "已隐藏 ${userName(c.author)} 的评论"),
+            actionLabel = tr("Undo", "撤销"),
+        ) {
             app.contentFilters.remove("user", c.author.trim().lowercase())
         }
     }
@@ -1000,11 +1007,15 @@ private class ThreadActions(val vm: CommentsViewModel?, val nav: AppNavigator, v
         scope.launch { showReportDialog(c.fullname, post?.subreddit ?: c.subreddit) }
     }
 
-    fun mod(c: Comment, doneMsg: String, action: suspend (com.bennybar.luli_for_reddit.data.RedditRepository) -> Unit) {
+    fun mod(
+        c: Comment,
+        doneMsg: String,
+        onDone: (() -> Unit)? = null,
+        action: suspend (com.bennybar.luli_for_reddit.data.RedditRepository) -> Unit,
+    ) {
         scope.launch {
             if (!modAction(doneMsg, action)) return@launch
-            if (doneMsg.startsWith("Distinguished")) vm?.updateComment(c.fullname) { it.copy(distinguished = "moderator") }
-            else if (doneMsg.startsWith("Undistinguished")) vm?.updateComment(c.fullname) { it.copy(distinguished = null) }
+            onDone?.invoke()
         }
     }
 }
@@ -1068,7 +1079,7 @@ private fun CommentList(
                 }
             } else if (flat.isEmpty()) {
                 item(key = "empty", contentType = "empty") {
-                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { Text("No comments yet") }
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { Text(tr("No comments yet", "暂无评论")) }
                 }
             } else if (settings.calmComments) {
                 // Calm: one container per top-level thread, drawn as contiguous
@@ -1142,9 +1153,12 @@ private fun CommentList(
                 val n = hiddenAuthors.sumOf { it.count }
                 Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        "$n ${if (n == 1) "comment" else "comments"} hidden · Why?",
+                        tr(
+                            "$n ${if (n == 1) "comment" else "comments"} hidden · Why?",
+                            "已隐藏 $n 条评论 · 查看原因",
+                        ),
                         Modifier.clip(CircleShape)
-                            .clickable(onClickLabel = "See why comments are hidden") { actions.scope.launch { com.bennybar.luli_for_reddit.feature.feed.showHiddenComments(hiddenAuthors) } }
+                            .clickable(onClickLabel = tr("See why comments are hidden", "查看隐藏原因")) { actions.scope.launch { com.bennybar.luli_for_reddit.feature.feed.showHiddenComments(hiddenAuthors) } }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 13.sp,
@@ -1179,7 +1193,7 @@ private fun FoldedReplies(c: Comment, actions: ThreadActions, start: Dp = 8.dp) 
     TextButton(onClick = { actions.unfold(c) }, modifier = Modifier.padding(start = start)) {
         Icon(Icons.Rounded.UnfoldMore, null, Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (n == 1) "Show 1 reply" else "Show $n replies")
+        Text(if (n == 1) tr("Show 1 reply", "展开 1 条回复") else tr("Show $n replies", "展开 $n 条回复"))
     }
 }
 
@@ -1199,8 +1213,8 @@ private fun BoxScope.SingleThreadPill(visible: Boolean, onShowAll: () -> Unit, o
     ) {
         Surface(Modifier.swipeAway(onDismiss), shape = CircleShape, color = cs.secondaryContainer, shadowElevation = 3.dp) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Viewing a single thread", style = MaterialTheme.typography.labelLarge, color = cs.onSecondaryContainer)
-                TextButton(onClick = onShowAll) { Text("Show all") }
+                Text(tr("Viewing a single thread", "正在查看单个讨论串"), style = MaterialTheme.typography.labelLarge, color = cs.onSecondaryContainer)
+                TextButton(onClick = onShowAll) { Text(tr("Show all", "查看全部")) }
             }
         }
     }
@@ -1227,7 +1241,7 @@ private fun HeaderEditButton(onClick: () -> Unit, corners: PostHeaderCorners) {
         modifier = Modifier.size(JOIN),
         shape = calmSegmentShape(corners.start, corners.end, JOIN / 2, on = false, interaction = press),
         interactionSource = press,
-    ) { Icon(Icons.Rounded.Edit, "Edit or delete", Modifier.size(20.dp)) }
+    ) { Icon(Icons.Rounded.Edit, tr("Edit or delete", "编辑或删除"), Modifier.size(20.dp)) }
 }
 
 /** Edit (self posts), edit flair (where the sub has post flair) / delete for your own post. */
@@ -1242,14 +1256,14 @@ private fun OwnPostMenu(post: Post, vm: CommentsViewModel, nav: AppNavigator, bu
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             // Image and gallery posts can carry body text too, and Reddit lets you edit it (#88).
             if (post.isSelf || post.selftext.isNotBlank()) {
-                DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = {
+                DropdownMenuItem(text = { Text(tr("Edit", "编辑")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = {
                     open = false
                     // The post's own text: [post] may be showing a translation, which Save would post over it.
                     scope.launch { showEditSheet(post.fullname, vm.originalText(post.fullname) ?: post.selftext)?.let { vm.applyEdit(post.fullname, it) } }
                 })
             }
             if (flairs.isNotEmpty()) {
-                DropdownMenuItem(text = { Text("Edit flair") }, leadingIcon = { Icon(Icons.Rounded.LocalOffer, null) }, onClick = {
+                DropdownMenuItem(text = { Text(tr("Edit flair", "编辑标识")) }, leadingIcon = { Icon(Icons.Rounded.LocalOffer, null) }, onClick = {
                     open = false
                     scope.launch {
                         // Its template by text; one with your own words, or set by a mod, matches none (no check, not "No flair").
@@ -1258,14 +1272,14 @@ private fun OwnPostMenu(post: Post, vm: CommentsViewModel, nav: AppNavigator, bu
                         try {
                             app.repository.setPostFlair(post.subreddit, post.fullname, pick.flair)
                             vm.applyFlair(pick.flair)
-                            nav.showSnackbar(if (pick.flair == null) "Flair removed" else "Flair set")
+                            nav.showSnackbar(if (pick.flair == null) tr("Flair removed", "已移除标识") else tr("Flair set", "已设置标识"))
                         } catch (e: Exception) {
                             nav.showActionError("change the flair", e)
                         }
                     }
                 })
             }
-            DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = {
+            DropdownMenuItem(text = { Text(tr("Delete", "删除")) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = {
                 open = false
                 scope.launch {
                     if (!confirmDelete("post")) return@launch
@@ -1346,18 +1360,18 @@ private fun ThreadToolbar(
                     Modifier.height(48.dp).clip(CircleShape).background(on.copy(alpha = 0.08f)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    btn(Icons.Rounded.KeyboardArrowUp, "Previous new comment", onClick = onPrevNew)
-                    Text("$newCount new", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = on)
-                    btn(Icons.Rounded.KeyboardArrowDown, "Next new comment", onClick = onNextNew)
+                    btn(Icons.Rounded.KeyboardArrowUp, tr("Previous new comment", "上一条新评论"), onClick = onPrevNew)
+                    Text(tr("$newCount new", "$newCount 条新"), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = on)
+                    btn(Icons.Rounded.KeyboardArrowDown, tr("Next new comment", "下一条新评论"), onClick = onNextNew)
                 }
             }
-            if (hasOp) btn(Icons.Rounded.RecordVoiceOver, "OP's comments (long-press for previous)", onLongClick = onPrevOp, onClick = onOp)
-            if (hasMine) btn(Icons.Rounded.Person, "Your comments (long-press for previous)", onLongClick = onPrevMine, onClick = onMine)
-            onSummarize?.let { btn(Icons.Rounded.AutoAwesome, "Summarize thread", onClick = it) }
-            onAsk?.let { btn(Icons.Rounded.Forum, "Ask about this thread", onClick = it) }
+            if (hasOp) btn(Icons.Rounded.RecordVoiceOver, tr("OP's comments (long-press for previous)", "楼主的评论（长按查看上一条）"), onLongClick = onPrevOp, onClick = onOp)
+            if (hasMine) btn(Icons.Rounded.Person, tr("Your comments (long-press for previous)", "我的评论（长按查看上一条）"), onLongClick = onPrevMine, onClick = onMine)
+            onSummarize?.let { btn(Icons.Rounded.AutoAwesome, tr("Summarize thread", "总结帖子"), onClick = it) }
+            onAsk?.let { btn(Icons.Rounded.Forum, tr("Ask about this thread", "围绕此帖提问"), onClick = it) }
             if (hasComments) {
                 // Its partner (#322): the previous top-level comment, or from the first, the post.
-                btn(Icons.Rounded.KeyboardArrowUp, "Previous top-level comment", onClick = onPrevTop)
+                btn(Icons.Rounded.KeyboardArrowUp, tr("Previous top-level comment", "上一条顶级评论"), onClick = onPrevTop)
                 // The main action: a filled accent circle. Tap for next
                 // top-level comment, long-press for previous.
                 Box(
@@ -1365,10 +1379,10 @@ private fun ThreadToolbar(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(cs.primary)
-                        .combinedClickable(onClick = onNext, onLongClick = onPrev, onClickLabel = "Next top-level comment"),
+                        .combinedClickable(onClick = onNext, onLongClick = onPrev, onClickLabel = tr("Next top-level comment", "下一条顶级评论")),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, "Next top-level comment (long-press for previous)", tint = cs.onPrimary)
+                    Icon(Icons.Rounded.KeyboardArrowDown, tr("Next top-level comment (long-press for previous)", "下一条顶级评论（长按查看上一条）"), tint = cs.onPrimary)
                 }
             }
         }
@@ -1503,7 +1517,7 @@ private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) 
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .clickable(enabled = p.crosspostId != null, onClickLabel = "Open the original post") {
+                    .clickable(enabled = p.crosspostId != null, onClickLabel = tr("Open the original post", "打开原帖")) {
                         nav.push(Route.Post(from, p.crosspostId!!))
                     }
                     .padding(vertical = 2.dp),
@@ -1511,7 +1525,7 @@ private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) 
             ) {
                 Icon(Icons.Rounded.Repeat, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
                 Spacer(Modifier.width(6.dp))
-                Text("Crossposted from ${subredditName(from)}", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                Text(tr("Crossposted from ${subredditName(from)}", "转发自 ${subredditName(from)}"), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
         }
         ReminderLine(p)
@@ -1545,14 +1559,14 @@ private fun PostHeader(post: Post, fresh: Boolean, translate: (@Composable (Dp) 
                     VerticalDivider(Modifier.height(20.dp), color = cs.outlineVariant)
                     CommentSortMenu(vm) { open ->
                         IconButton(onClick = open, modifier = Modifier.size(40.dp, 36.dp), interactionSource = sortPress) {
-                            Icon(Icons.AutoMirrored.Rounded.Sort, "Sort comments", Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+                            Icon(Icons.AutoMirrored.Rounded.Sort, tr("Sort comments", "评论排序"), Modifier.size(20.dp), tint = cs.onSurfaceVariant)
                         }
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
             translate?.invoke(24.dp)
-            ToggleIcon(saved, { toggleSave() }, Icons.Rounded.Bookmark, Icons.Rounded.BookmarkBorder, "Save")
+            ToggleIcon(saved, { toggleSave() }, Icons.Rounded.Bookmark, Icons.Rounded.BookmarkBorder, if (saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"))
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
     }
@@ -1710,7 +1724,7 @@ private fun CalmPostHeader(
                                 app.repository.setSubscribed(p.subreddit, next)
                                 com.bennybar.luli_for_reddit.feature.home.SubscriptionsViewModel.changed.value++
                                 // One tap leaves, so leaving can be undone (#383).
-                                if (!next) nav.showSnackbar("Left $label", actionLabel = "Undo") {
+                                if (!next) nav.showSnackbar(tr("Left $label", "已退出 $label"), actionLabel = tr("Undo", "撤销")) {
                                     joinedOverride = true
                                     app.scope.launch {
                                         try {
@@ -1728,7 +1742,7 @@ private fun CalmPostHeader(
                             }
                         }
                     },
-                    modifier = Modifier.size(JOIN).semantics { contentDescription = if (joined) "Leave $label" else "Join $label" },
+                    modifier = Modifier.size(JOIN).semantics { contentDescription = if (joined) tr("Leave $label", "退出 $label") else tr("Join $label", "加入 $label") },
                     shape = joinShape,
                     interactionSource = joinPress,
                 ) {
@@ -1761,7 +1775,7 @@ private fun CalmPostHeader(
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .clickable(enabled = p.crosspostId != null, onClickLabel = "Open the original post") {
+                    .clickable(enabled = p.crosspostId != null, onClickLabel = tr("Open the original post", "打开原帖")) {
                         nav.push(Route.Post(from, p.crosspostId!!))
                     }
                     .padding(vertical = 2.dp),
@@ -1769,7 +1783,7 @@ private fun CalmPostHeader(
             ) {
                 Icon(Icons.Rounded.Repeat, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
                 Spacer(Modifier.width(6.dp))
-                Text("Crossposted from ${subredditName(from)}", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                Text(tr("Crossposted from ${subredditName(from)}", "转发自 ${subredditName(from)}"), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
         }
         ReminderLine(p)
@@ -1785,20 +1799,20 @@ private fun CalmPostHeader(
                 if (vm != null) {
                     // The comments' sort joined to their count (#402): it was in the bar.
                     CommentSortMenu(vm) { open ->
-                        CalmCountGroup(Icons.Outlined.Chat, compactNumber(numComments), Icons.AutoMirrored.Rounded.Sort, "Sort comments", open, height = 40.dp, iconSize = 18.dp, hPad = 14.dp)
+                        CalmCountGroup(Icons.Outlined.Chat, compactNumber(numComments), Icons.AutoMirrored.Rounded.Sort, tr("Sort comments", "评论排序"), open, height = 40.dp, iconSize = 18.dp, hPad = 14.dp)
                     }
                 } else {
                     CalmPill(Icons.Outlined.Chat, compactNumber(numComments), onClick = null, height = 40.dp, iconSize = 18.dp, hPad = 14.dp)
                 }
             }
             translate?.invoke(20.dp)
-            CalmGhost(Icons.Rounded.Share, "Share", cs.onSurfaceVariant, {
+            CalmGhost(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, {
                 app.forYou.learner.share(p)
                 nav.share("https://reddit.com${p.permalink}", subject = p.title)
             }, size = 40.dp, iconSize = 20.dp)
             CalmGhost(
                 if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Unsave" else "Save",
+                if (saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
                 if (saved) cs.primary else cs.onSurfaceVariant,
                 toggleSave,
                 size = 40.dp,
@@ -1806,7 +1820,7 @@ private fun CalmPostHeader(
             )
         }
         Text(
-            "${compactNumber(numComments)} comments",
+            tr("${compactNumber(numComments)} comments", "${compactNumber(numComments)} 条评论"),
             Modifier.padding(top = 16.dp, bottom = 10.dp),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
@@ -1857,7 +1871,7 @@ private fun PostMedia(p: Post, nav: AppNavigator, radius: androidx.compose.ui.un
     val cs = MaterialTheme.colorScheme
     val blurNsfw by app.settings.state.collectAsState()
     val blur = blursNsfw(p, blurNsfw) || p.spoiler
-    val label = if (blursNsfw(p, blurNsfw)) "NSFW" else "Spoiler"
+    val label = if (blursNsfw(p, blurNsfw)) "NSFW" else tr("Spoiler", "剧透")
     // The picture the card this page opened from showed, already in memory: shown until this
     // one's own is in, instead of a blank. A Reddit Home card's photo is the page's copy, at
     // another URL than the full post's, so without it the photo loaded twice: blank on
@@ -1948,7 +1962,7 @@ private fun PostMedia(p: Post, nav: AppNavigator, radius: androidx.compose.ui.un
             }
             if (p.type == PostType.VIDEO) {
                 Box(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.54f)).padding(14.dp)) {
-                    Icon(Icons.Rounded.PlayArrow, "Play", Modifier.size(36.dp), tint = Color.White)
+                    Icon(Icons.Rounded.PlayArrow, tr("Play", "播放"), Modifier.size(36.dp), tint = Color.White)
                 }
             }
         }
@@ -1972,7 +1986,11 @@ private fun MoreRow(c: Comment, loading: Boolean, onClick: () -> Unit, start: Dp
                 Icon(Icons.Rounded.AddCircleOutline, null, Modifier.size(18.dp), tint = cs.primary)
             }
             Spacer(Modifier.width(8.dp))
-            Text(if (c.moreChildren.isEmpty()) "Continue thread →" else if (c.moreCount > 0) "${c.moreCount} more replies" else "More replies")
+            Text(
+                if (c.moreChildren.isEmpty()) tr("Continue thread →", "继续查看讨论串 →")
+                else if (c.moreCount > 0) tr("${c.moreCount} more replies", "还有 ${c.moreCount} 条回复")
+                else tr("More replies", "更多回复"),
+            )
         }
     }
 }
@@ -2111,11 +2129,11 @@ private fun CommentTile(
                     }
                     if (settings.commentBadges && comment.author == opAuthor && comment.author != "[deleted]") {
                         Spacer(Modifier.width(6.dp))
-                        Badge("OP", cs.primaryContainer, cs.onPrimaryContainer, 10.sp)
+                        Badge(tr("OP", "楼主"), cs.primaryContainer, cs.onPrimaryContainer, 10.sp)
                     }
                     if (comment.stickied) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Rounded.PushPin, "Pinned", Modifier.size(14.dp), tint = cs.primary)
+                        Icon(Icons.Rounded.PushPin, tr("Pinned", "已置顶"), Modifier.size(14.dp), tint = cs.primary)
                     }
                     comment.authorFlair?.takeIf { settings.userFlairsComments }?.let {
                         Spacer(Modifier.width(6.dp))
@@ -2127,7 +2145,7 @@ private fun CommentTile(
                     // out as the buttons hide and show (#244).
                     if (buttonsOnTap) AnimatedVisibility(!showButtons, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Text(
-                            "  · " + (if (comment.scoreHidden) "–" else compactNumber(comment.score)) + " points",
+                            "  · " + (if (comment.scoreHidden) "–" else compactNumber(comment.score)) + tr(" points", " 赞"),
                             fontSize = 12.5.sp,
                             color = when (comment.likes) { true -> votes.up; false -> votes.down; null -> cs.onSurfaceVariant },
                             maxLines = 1,
@@ -2139,7 +2157,7 @@ private fun CommentTile(
                 if (newDot) NewDot()
                 if (collapsed) {
                     if (newDot) Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Rounded.UnfoldMore, "Expand", Modifier.size(16.dp), tint = cs.onSurfaceVariant)
+                    Icon(Icons.Rounded.UnfoldMore, tr("Expand", "展开"), Modifier.size(16.dp), tint = cs.onSurfaceVariant)
                 }
             }
             if (!collapsed) {
@@ -2212,7 +2230,7 @@ private fun NewDot() {
     val cs = MaterialTheme.colorScheme
     Box(
         Modifier.padding(start = 6.dp).size(8.dp).clip(CircleShape).background(cs.tertiary)
-            .semantics { contentDescription = "New" },
+            .semantics { contentDescription = tr("New", "新") },
     )
 }
 
@@ -2313,39 +2331,40 @@ private fun CommentActionsRow(c: Comment, isOwn: Boolean, actions: ThreadActions
     // with room to spare, and kept it at large font sizes when there wasn't.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val score = if (c.scoreHidden) "–" else compactNumber(c.score)
+    val replyLabel = tr("Reply", "回复")
     // Padding, ↑ ↓, Reply's icon and padding, Collapse, Save, ⋯.
-    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * 3, score to 12.sp, "Reply" to 12.5.sp)
+    val compact = !wordsFit(maxWidth, 8.dp + 36.dp * 2 + 38.dp + 36.dp * 3, score to 12.sp, replyLabel to 12.5.sp)
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        small(Icons.Rounded.ArrowUpward, "Upvote", if (up) votes.up else cs.onSurfaceVariant, up, vote = 1) { actions.vote(c, 1) }
+        small(Icons.Rounded.ArrowUpward, tr("Upvote", "赞同"), if (up) votes.up else cs.onSurfaceVariant, up, vote = 1) { actions.vote(c, 1) }
         Text(
             if (c.scoreHidden) "–" else compactNumber(c.score),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = if (up) votes.up else if (down) votes.down else cs.onSurfaceVariant,
         )
-        small(Icons.Rounded.ArrowDownward, "Downvote", if (down) votes.down else cs.onSurfaceVariant, down, vote = -1) { actions.vote(c, -1) }
+        small(Icons.Rounded.ArrowDownward, tr("Downvote", "反对"), if (down) votes.down else cs.onSurfaceVariant, down, vote = -1) { actions.vote(c, -1) }
         TextButton(
             onClick = { actions.reply(c) },
             contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier.heightIn(min = 36.dp),
             colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = cs.onSurfaceVariant),
         ) {
-            Icon(Icons.AutoMirrored.Rounded.Reply, if (compact) "Reply" else null, Modifier.size(16.dp))
+            Icon(Icons.AutoMirrored.Rounded.Reply, if (compact) replyLabel else null, Modifier.size(16.dp))
             if (!compact) {
                 Spacer(Modifier.width(6.dp))
-                Text("Reply", fontSize = 12.5.sp)
+                Text(replyLabel, fontSize = 12.5.sp)
             }
         }
         Spacer(Modifier.weight(1f))
-        small(Icons.Rounded.UnfoldLess, "Collapse thread", cs.onSurfaceVariant) { actions.toggle(c) }
+        small(Icons.Rounded.UnfoldLess, tr("Collapse thread", "折叠讨论串"), cs.onSurfaceVariant) { actions.toggle(c) }
         small(
             if (c.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            if (c.saved) "Unsave" else "Save",
+            if (c.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
             if (c.saved) cs.primary else cs.onSurfaceVariant,
             c.saved,
         ) { actions.toggleSave(c) }
         Box {
-            small(Icons.Rounded.MoreHoriz, "More", cs.onSurfaceVariant) { menu = true }
+            small(Icons.Rounded.MoreHoriz, tr("More", "更多"), cs.onSurfaceVariant) { menu = true }
             DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                 CommentMenuItems(c, isOwn, actions) { f ->
                     menu = false
@@ -2372,9 +2391,9 @@ private fun showSelectText(body: String, onQuote: ((String) -> Unit)? = null) {
                 Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             ) {
-                Text("Select text", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Select text", "选择文本"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text("Long press a word, then drag to choose", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Long press a word, then drag to choose", "长按文字后拖动以选择"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 RedditMarkdown(
                     body,
@@ -2400,21 +2419,21 @@ private fun ColumnScope.CommentMenuItems(
     val groups = buildList<@Composable ColumnScope.() -> Unit> {
         if (isOwn) {
             add {
-                DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { pick { actions.edit(c) } })
-                DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Outlined.Delete, null) }, onClick = { pick { actions.delete(c) } })
+                DropdownMenuItem(text = { Text(tr("Edit", "编辑")) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { pick { actions.edit(c) } })
+                DropdownMenuItem(text = { Text(tr("Delete", "删除")) }, leadingIcon = { Icon(Icons.Outlined.Delete, null) }, onClick = { pick { actions.delete(c) } })
             }
         }
         add {
-            if (withSave) DropdownMenuItem(text = { Text(if (c.saved) "Unsave" else "Save") }, leadingIcon = { Icon(if (c.saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, null) }, onClick = { pick { actions.toggleSave(c) } })
+            if (withSave) DropdownMenuItem(text = { Text(if (c.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏")) }, leadingIcon = { Icon(if (c.saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, null) }, onClick = { pick { actions.toggleSave(c) } })
             DropdownMenuItem(
-                text = { Text(if (c.fullname in actions.translatedComments) "Show original" else "Translate") },
+                text = { Text(if (c.fullname in actions.translatedComments) tr("Show original", "显示原文") else tr("Translate", "翻译")) },
                 leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                 onClick = { pick { actions.translate(c) } },
             )
-            DropdownMenuItem(text = { Text("Copy text") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { pick { copyToClipboard(c.body) } })
+            DropdownMenuItem(text = { Text(tr("Copy text", "复制文本")) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { pick { copyToClipboard(c.body) } })
             // Part of it (#198), as iOS's: long press stays collapse.
             DropdownMenuItem(
-                text = { Text("Select text") },
+                text = { Text(tr("Select text", "选择文本")) },
                 leadingIcon = { Icon(Icons.Outlined.SelectAll, null) },
                 onClick = {
                     pick {
@@ -2427,41 +2446,45 @@ private fun ColumnScope.CommentMenuItems(
                     }
                 },
             )
-            if (c.permalink.isNotEmpty()) DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(Icons.Outlined.Share, null) }, onClick = { pick { actions.share(c) } })
-            DropdownMenuItem(text = { Text("Share as image") }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { pick { actions.shareImage(c) } })
+            if (c.permalink.isNotEmpty()) DropdownMenuItem(text = { Text(tr("Share", "分享")) }, leadingIcon = { Icon(Icons.Outlined.Share, null) }, onClick = { pick { actions.share(c) } })
+            DropdownMenuItem(text = { Text(tr("Share as image", "分享为图片")) }, leadingIcon = { Icon(Icons.Outlined.Image, null) }, onClick = { pick { actions.shareImage(c) } })
         }
         if (!isOwn && c.author != "[deleted]") {
             add {
-                DropdownMenuItem(text = { Text("Report") }, leadingIcon = { Icon(Icons.Outlined.Flag, null) }, onClick = { pick { actions.report(c) } }) // #221, as iOS
-                DropdownMenuItem(text = { Text("Colour ${userName(c.author)}") }, leadingIcon = { Icon(Icons.Outlined.Palette, null) }, onClick = { pick { actions.colour(c) } }) // #407
+                DropdownMenuItem(text = { Text(tr("Report", "举报")) }, leadingIcon = { Icon(Icons.Outlined.Flag, null) }, onClick = { pick { actions.report(c) } }) // #221, as iOS
+                DropdownMenuItem(text = { Text(tr("Colour ${userName(c.author)}", "为 ${userName(c.author)} 设置颜色")) }, leadingIcon = { Icon(Icons.Outlined.Palette, null) }, onClick = { pick { actions.colour(c) } }) // #407
                 // Their comments left out of every thread, here only (#453); undone from "N comments hidden · Why?".
                 DropdownMenuItem(
                     // A word joiner after "u/": a long name wraps whole, not after the slash.
-                    text = { Text("Hide comments from ${userName(c.author).replace("/", "/\u2060")}") },
+                    text = { Text(tr("Hide comments from ${userName(c.author).replace("/", "/\u2060")}", "隐藏 ${userName(c.author).replace("/", "/\u2060")} 的评论")) },
                     leadingIcon = { Icon(Icons.Outlined.VisibilityOff, null) },
                     onClick = { pick { actions.hideUser(c) } },
                 )
-                DropdownMenuItem(text = { Text("Block ${userName(c.author)}") }, leadingIcon = { Icon(Icons.Outlined.Block, null) }, onClick = { pick { actions.block(c) } })
+                DropdownMenuItem(text = { Text(tr("Block ${userName(c.author)}", "拉黑 ${userName(c.author)}")) }, leadingIcon = { Icon(Icons.Outlined.Block, null) }, onClick = { pick { actions.block(c) } })
             }
         }
         // Moderators of this community (the post says so) can act on comments too.
         if (actions.post?.canModPost == true) {
             add {
-                DropdownMenuItem(text = { Text("Approve") }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, null) }, onClick = { pick { actions.mod(c, "Approved") { it.modApprove(c.fullname) } } })
-                DropdownMenuItem(text = { Text("Remove") }, leadingIcon = { Icon(Icons.Outlined.RemoveCircle, null) }, onClick = { pick { actions.mod(c, "Removed") { it.modRemove(c.fullname) } } })
+                DropdownMenuItem(text = { Text(tr("Approve", "批准")) }, leadingIcon = { Icon(Icons.Outlined.CheckCircle, null) }, onClick = { pick { actions.mod(c, tr("Approved", "已批准")) { it.modApprove(c.fullname) } } })
+                DropdownMenuItem(text = { Text(tr("Remove", "移除")) }, leadingIcon = { Icon(Icons.Outlined.RemoveCircle, null) }, onClick = { pick { actions.mod(c, tr("Removed", "已被移除")) { it.modRemove(c.fullname) } } })
                 DropdownMenuItem(
-                    text = { Text("Remove as spam") },
+                    text = { Text(tr("Remove as spam", "作为垃圾内容移除")) },
                     leadingIcon = { Icon(Icons.Outlined.Report, null) },
-                    onClick = { pick { actions.mod(c, "Removed as spam") { it.modRemove(c.fullname, spam = true) } } },
+                    onClick = { pick { actions.mod(c, tr("Removed as spam", "已作为垃圾内容移除")) { it.modRemove(c.fullname, spam = true) } } },
                 )
                 if (isOwn) {
                     val distinguished = c.distinguished == "moderator"
                     DropdownMenuItem(
-                        text = { Text(if (distinguished) "Undistinguish" else "Distinguish as mod") },
+                        text = { Text(if (distinguished) tr("Undistinguish", "取消版主标识") else tr("Distinguish as mod", "标记为版主")) },
                         leadingIcon = { Icon(Icons.Outlined.Shield, null) },
                         onClick = {
                             pick {
-                                actions.mod(c, if (distinguished) "Undistinguished" else "Distinguished") {
+                                actions.mod(
+                                    c,
+                                    if (distinguished) tr("Undistinguished", "已取消版主标识") else tr("Distinguished", "已标记为版主"),
+                                    onDone = { actions.vm?.updateComment(c.fullname) { it.copy(distinguished = if (distinguished) null else "moderator") } },
+                                ) {
                                     it.modDistinguish(c.fullname, if (distinguished) "no" else "yes")
                                 }
                             }
@@ -2727,11 +2750,11 @@ private fun CalmCommentRow(
                     }
                     if (isOp && settings.commentBadges) {
                         Spacer(Modifier.width(6.dp))
-                        Badge("OP", cs.primaryContainer, cs.onPrimaryContainer, 10.sp)
+                        Badge(tr("OP", "楼主"), cs.primaryContainer, cs.onPrimaryContainer, 10.sp)
                     }
                     if (comment.stickied) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Rounded.PushPin, "Pinned", Modifier.size(14.dp), tint = cs.primary)
+                        Icon(Icons.Rounded.PushPin, tr("Pinned", "已置顶"), Modifier.size(14.dp), tint = cs.primary)
                     }
                     comment.authorFlair?.takeIf { settings.userFlairsComments }?.let {
                         Spacer(Modifier.width(6.dp))
@@ -2743,7 +2766,7 @@ private fun CalmCommentRow(
                     // out as the buttons hide and show (#244).
                     if (buttonsOnTap) AnimatedVisibility(!showButtons, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Text(
-                            "  · " + (if (comment.scoreHidden) "–" else compactNumber(comment.score)) + " points",
+                            "  · " + (if (comment.scoreHidden) "–" else compactNumber(comment.score)) + tr(" points", " 赞"),
                             fontSize = 13.sp,
                             color = when (comment.likes) { true -> votes.up; false -> votes.down; null -> cs.onSurfaceVariant },
                             maxLines = 1,
@@ -2757,7 +2780,7 @@ private fun CalmCommentRow(
                 AnimatedVisibility(collapsed, enter = fadeIn() + scaleIn(initialScale = 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.6f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (newDot) Spacer(Modifier.width(6.dp))
-                        CollapsePill(Icons.Rounded.UnfoldMore, "Expand", toggle)
+                        CollapsePill(Icons.Rounded.UnfoldMore, tr("Expand", "展开"), toggle)
                     }
                 }
             }
@@ -2818,14 +2841,16 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
             // The words go only when they don't fit, measured (#434), not from a fixed width.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
             val score = if (comment.scoreHidden) "–" else compactNumber(comment.score)
+            val replyLabel = tr("Reply", "回复")
+            val collapseLabel = tr("Collapse", "折叠")
             // ↑ ↓, the gap, Reply's icon and padding, Collapse's icon and padding, the saved mark, ⋯.
             val icons = 32.dp * 2 + 6.dp + 36.dp + 42.dp + (if (comment.saved) 16.dp else 0.dp) + 32.dp
-            val compact = !wordsFit(maxWidth, icons, score to 12.5.sp, "Reply" to 12.5.sp, "Collapse" to 12.sp)
+            val compact = !wordsFit(maxWidth, icons, score to 12.5.sp, replyLabel to 12.5.sp, collapseLabel to 12.sp)
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val muted = cs.onSurfaceVariant
                 // A vote colours its arrow and the score, with no circle behind it (#141).
                 Box(Modifier.size(32.dp).clip(CircleShape).clickable { actions.vote(comment, 1) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.ArrowUpward, "Upvote", Modifier.size(16.dp).voteStretch(up, true), tint = if (up) votes.up else muted)
+                    Icon(Icons.Rounded.ArrowUpward, tr("Upvote", "赞同"), Modifier.size(16.dp).voteStretch(up, true), tint = if (up) votes.up else muted)
                 }
                 Text(
                     if (comment.scoreHidden) "–" else compactNumber(comment.score),
@@ -2834,7 +2859,7 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
                     color = if (up) votes.up else if (down) votes.down else muted,
                 )
                 Box(Modifier.size(32.dp).clip(CircleShape).clickable { actions.vote(comment, -1) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.ArrowDownward, "Downvote", Modifier.size(16.dp).voteStretch(down, false), tint = if (down) votes.down else muted)
+                    Icon(Icons.Rounded.ArrowDownward, tr("Downvote", "反对"), Modifier.size(16.dp).voteStretch(down, false), tint = if (down) votes.down else muted)
                 }
                 Spacer(Modifier.width(6.dp))
                 Row(
@@ -2845,18 +2870,18 @@ private fun CalmCommentButtons(comment: Comment, isOwn: Boolean, actions: Thread
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Reply, if (compact) "Reply" else null, Modifier.size(16.dp), tint = muted)
+                    Icon(Icons.AutoMirrored.Rounded.Reply, if (compact) replyLabel else null, Modifier.size(16.dp), tint = muted)
                     if (!compact) {
                         Spacer(Modifier.width(4.dp))
-                        Text("Reply", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = muted)
+                        Text(replyLabel, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = muted)
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (comment.saved) Icon(Icons.Rounded.Bookmark, "Saved", Modifier.size(16.dp), tint = cs.primary)
-                CollapsePill(Icons.Rounded.UnfoldLess, "Collapse", toggle, compact)
+                if (comment.saved) Icon(Icons.Rounded.Bookmark, tr("Saved", "已收藏"), Modifier.size(16.dp), tint = cs.primary)
+                CollapsePill(Icons.Rounded.UnfoldLess, collapseLabel, toggle, compact)
                 Box {
                     Box(Modifier.size(32.dp).clip(CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.MoreHoriz, "More", Modifier.size(16.dp), tint = muted)
+                        Icon(Icons.Rounded.MoreHoriz, tr("More", "更多"), Modifier.size(16.dp), tint = muted)
                     }
                     DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                         CommentMenuItems(comment, isOwn, actions, withSave = true) { f ->
@@ -2918,8 +2943,15 @@ private fun ContestNotice() {
         Icon(Icons.Outlined.EmojiEvents, null, tint = cs.primary)
         Spacer(Modifier.width(12.dp))
         Column {
-            Text("Contest mode is on", style = MaterialTheme.typography.titleSmall)
-            Text("Comments are in random order, and their scores are hidden from everyone but the moderators", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Text(tr("Contest mode is on", "已开启竞赛模式"), style = MaterialTheme.typography.titleSmall)
+            Text(
+                tr(
+                    "Comments are in random order, and their scores are hidden from everyone but the moderators",
+                    "评论按随机顺序排列，除版主外所有人均无法看到分数",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
         }
     }
 }
@@ -3275,10 +3307,10 @@ private fun CommentMedia(body: String, extra: List<android.net.Uri>, nav: AppNav
                                 contentScale = ContentScale.Fit,
                             )
                         }
-                        Icon(Icons.Rounded.PlayCircleFilled, "Play", Modifier.size(48.dp), tint = Color.White.copy(alpha = 0.9f))
+                        Icon(Icons.Rounded.PlayCircleFilled, tr("Play", "播放"), Modifier.size(48.dp), tint = Color.White.copy(alpha = 0.9f))
                     } else {
                         Box(Modifier.fillMaxWidth().height(120.dp).background(cs.surfaceContainerHighest))
-                        Icon(Icons.Rounded.PlayCircleFilled, "Play", Modifier.size(48.dp), tint = cs.onSurface.copy(alpha = 0.8f))
+                        Icon(Icons.Rounded.PlayCircleFilled, tr("Play", "播放"), Modifier.size(48.dp), tint = cs.onSurface.copy(alpha = 0.8f))
                     }
                 } else {
                     var failed by remember(uri) { mutableStateOf(false) }
@@ -3286,7 +3318,7 @@ private fun CommentMedia(body: String, extra: List<android.net.Uri>, nav: AppNav
                     val pauseWhileScrolling = rememberPauseWhileScrolling()
                     if (failed) {
                         Box(Modifier.fillMaxWidth().height(60.dp).background(cs.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-                            Text("Could not load media", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                            Text(tr("Could not load media", "无法加载媒体"), fontSize = 12.sp, color = cs.onSurfaceVariant)
                         }
                     } else {
                         AsyncImage(
@@ -3365,7 +3397,7 @@ private fun AuthorDot(name: String, size: Int) {
 @Composable
 internal fun TranslateButton(targets: List<String>, shownIn: String?, busy: Boolean, onPick: (String?) -> Unit, size: Dp = 24.dp) {
     var menu by remember { mutableStateOf(false) }
-    val label = if (shownIn != null) "Show original" else "Translate"
+    val label = if (shownIn != null) tr("Show original", "显示原文") else tr("Translate", "翻译")
     Box {
         IconTooltip(label) {
             IconButton(
@@ -3385,12 +3417,12 @@ internal fun TranslateButton(targets: List<String>, shownIn: String?, busy: Bool
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             for (t in targets) {
                 DropdownMenuItem(
-                    text = { Text("Translate to ${Translate.languageName(t)}") },
+                    text = { Text(tr("Translate to ${Translate.languageName(t)}", "翻译为${Translate.languageName(t)}")) },
                     trailingIcon = { if (t == shownIn) Icon(Icons.Rounded.Check, null) },
                     onClick = { menu = false; onPick(t) },
                 )
             }
-            if (shownIn != null) DropdownMenuItem(text = { Text("Show original") }, onClick = { menu = false; onPick(null) })
+            if (shownIn != null) DropdownMenuItem(text = { Text(tr("Show original", "显示原文")) }, onClick = { menu = false; onPick(null) })
         }
     }
 }

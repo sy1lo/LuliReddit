@@ -7,6 +7,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.core.net.await
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Comment
 import com.bennybar.luli_for_reddit.model.Post
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,15 @@ enum class SummaryStyle(val label: String, val instruction: String) {
         "Explain like I'm 5",
         "Explain the post and what people are saying in simple, plain language " +
             "anyone could understand.",
-    ),
+    );
+
+    val displayLabel: String
+        get() = when (this) {
+            TLDR -> tr("TL;DR", "TL;DR 简述")
+            POINTS -> tr("Key points", "要点")
+            DEBATE -> tr("Consensus & disagreements", "共识与分歧")
+            ELI5 -> tr("Explain like I'm 5", "通俗解释")
+        }
 }
 
 /** One chat turn in "Ask about this thread". */
@@ -202,7 +211,7 @@ object AiService {
                 .post(body.toRequestBody("application/json".toMediaType()))
                 .build()
         } catch (e: IllegalArgumentException) {
-            throw Exception("Could not reach the AI endpoint: ${e.message}")
+            throw Exception(tr("Could not reach the AI endpoint: ${e.message}", "无法连接到 AI 接口：${e.message}"))
         }
         var retries = 0
         var code: Int
@@ -217,10 +226,10 @@ object AiService {
                 }
             } catch (e: InterruptedIOException) {
                 Analytics.aiError(baseUrl, 0, feature)
-                throw Exception("The AI didn't answer in time. It may be busy: try again in a moment.")
+                throw Exception(tr("The AI didn't answer in time. It may be busy: try again in a moment.", "AI 响应超时，服务可能繁忙，请稍后再试。"))
             } catch (e: IOException) {
                 Analytics.aiError(baseUrl, 0, feature)
-                throw Exception("Could not reach the AI endpoint: ${e.message}")
+                throw Exception(tr("Could not reach the AI endpoint: ${e.message}", "无法连接到 AI 接口：${e.message}"))
             }
             // Rate-limited (a free plan's requests a minute, #308): wait as asked and go again, twice at most.
             val wait = if (code == 429 && retries < 2) retryWait(retryAfter) else null
@@ -234,7 +243,7 @@ object AiService {
             throw Exception(failureMessage(code, text))
         }
         val out = replyText(data)
-        if (out.isEmpty()) throw Exception("The AI returned an empty answer.")
+        if (out.isEmpty()) throw Exception(tr("The AI returned an empty answer.", "AI 返回了空内容。"))
         return out
     }
 
@@ -259,11 +268,11 @@ object AiService {
             body.trim().take(300)
         }
         val busy = when (code) {
-            429 -> "The AI service is rate-limiting requests: try again in a moment. "
-            503 -> "The AI service is busy: try again in a moment. "
+            429 -> tr("The AI service is rate-limiting requests: try again in a moment. ", "AI 服务正在限流，请稍后再试。")
+            503 -> tr("The AI service is busy: try again in a moment. ", "AI 服务繁忙，请稍后再试。")
             else -> ""
         }
-        return "${busy}AI request failed ($code): $msg"
+        return "${busy}${tr("AI request failed ($code): $msg", "AI 请求失败（$code）：$msg")}"
     }
 
     /**

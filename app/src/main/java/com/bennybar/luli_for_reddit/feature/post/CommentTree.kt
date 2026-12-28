@@ -1,5 +1,6 @@
 package com.bennybar.luli_for_reddit.feature.post
 
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Comment
 
 /**
@@ -127,7 +128,7 @@ object CommentTree {
     fun shareNames(chain: List<Comment>, hide: Boolean): List<String> {
         val names = LinkedHashMap<String, String>()
         return chain.map { c ->
-            if (hide) names.getOrPut(c.author) { "Commenter ${names.size + 1}" } else "u/${c.author}"
+            if (hide) names.getOrPut(c.author) { tr("Commenter ${names.size + 1}", "评论者 ${names.size + 1}") } else "u/${c.author}"
         }
     }
 }

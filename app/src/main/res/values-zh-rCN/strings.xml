@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Ilay for Reddit</string>
+    <string name="launcher_name">Ilay</string>
+    <string name="share_summarize">用 Ilay 总结</string>
+    <string name="share_open">在 Ilay 中打开</string>
+</resources>

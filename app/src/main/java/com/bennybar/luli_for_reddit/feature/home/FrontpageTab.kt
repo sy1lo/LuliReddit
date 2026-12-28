@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.SessionState
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.GlassSurface
 import com.bennybar.luli_for_reddit.feature.feed.LetterAvatar
 import com.bennybar.luli_for_reddit.feature.feed.PostListView
@@ -153,7 +154,7 @@ internal fun FrontpageTab(selected: Boolean) {
     var favKey by rememberSaveable(username) { mutableStateOf<String?>(null) }
     val fav = favorites.firstOrNull { it.key == favKey }
     val feedKey = fav?.key ?: mainKey
-    val mainTitle = if (postsAll) "r/all" else if (homeOn) "Home" else if (blend) "Blend" else if (forYou) "For You" else "Frontpage"
+    val mainTitle = if (postsAll) "r/all" else if (homeOn) tr("Home", "首页") else if (blend) tr("Blend", "混合推荐") else if (forYou) tr("For You", "为你推荐") else tr("Frontpage", "首页")
     val title = fav?.let { favoriteLabel(it) } ?: mainTitle
 
     // The top bar floats over the feed and follows the finger, in and out (#55).
@@ -209,7 +210,7 @@ internal fun FrontpageTab(selected: Boolean) {
                     Modifier
                         .weight(1f, fill = false)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClickLabel = "Choose what Home shows", onClick = pickFeed),
+                        .clickable(onClickLabel = tr("Choose what Home shows", "选择首页显示内容"), onClick = pickFeed),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -226,7 +227,7 @@ internal fun FrontpageTab(selected: Boolean) {
             if (fav == null && !homeOn && forYou) {
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (blend) blendSubtitle(blendState) else "On your phone", // short, so it fits beside the title (#176)
+                    if (blend) blendSubtitle(blendState) else tr("On your phone", "本地推荐"), // short, so it fits beside the title (#176)
                     Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -263,15 +264,15 @@ internal fun FrontpageTab(selected: Boolean) {
             CollapsingTitleBar(
                 collapsing,
                 title,
-                subtitle = if (fav == null && !homeOn && forYou) (if (blend) blendSubtitle(blendState) else "On your phone") else null,
+                subtitle = if (fav == null && !homeOn && forYou) (if (blend) blendSubtitle(blendState) else tr("On your phone", "本地推荐")) else null,
                 hasNavigation = LocalSideBar.current != null,
                 underStatusBar = false,
                 navigation = { SideBarButton() },
                 onTitleClick = pickFeed,
             ) {
-                IconButton(onClick = { nav.push(Route.Search()) }, modifier = searchSource) { Icon(SearchIcon, "Search") }
+                IconButton(onClick = { nav.push(Route.Search()) }, modifier = searchSource) { Icon(SearchIcon, tr("Search", "搜索")) }
                 IconButton(onClick = { showFloatingToolbar(nav, username, { openMediaBrowser(nav, feedKey, listState) }) }) {
-                    Icon(Icons.Rounded.MoreHoriz, "Toolbar")
+                    Icon(Icons.Rounded.MoreHoriz, tr("Toolbar", "工具栏"))
                 }
             }
         } else {
@@ -304,7 +305,7 @@ private fun NewPostButton(onClick: () -> Unit) {
     FilledIconButton(
         onClick = onClick,
         colors = IconButtonDefaults.filledIconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
-    ) { Icon(Icons.Outlined.PostAdd, "New post", Modifier.size(22.dp)) }
+    ) { Icon(Icons.Outlined.PostAdd, tr("New post", "发帖"), Modifier.size(22.dp)) }
 }
 
 /**
@@ -337,7 +338,7 @@ internal fun FullTopBar(username: String, searchModifier: Modifier = Modifier, t
         if (settings.showApiUsage) {
             ApiUsagePill(Modifier.weight(1f))
         } else {
-            SearchPill("Search Reddit", onClick = { nav.push(Route.Search()) }, modifier = Modifier.weight(1f).then(searchModifier), labelModifier = textModifier)
+            SearchPill(tr("Search Reddit", "搜索 Reddit"), onClick = { nav.push(Route.Search()) }, modifier = Modifier.weight(1f).then(searchModifier), labelModifier = textModifier)
         }
         if (settings.fullBarNewPost) {
             Spacer(Modifier.width(4.dp))
@@ -363,8 +364,8 @@ private fun RoundSearchBar(username: String, searchModifier: Modifier, textModif
             shape = CircleShape,
             color = cs.surfaceContainerHigh,
         ) {
-            Box(Modifier.fillMaxSize().clickable(onClickLabel = "Search Reddit") { nav.push(Route.Search()) }, contentAlignment = Alignment.Center) {
-                Text("Search Reddit", textModifier, color = cs.onSurfaceVariant, fontSize = 16.sp, maxLines = 1)
+            Box(Modifier.fillMaxSize().clickable(onClickLabel = tr("Search Reddit", "搜索 Reddit")) { nav.push(Route.Search()) }, contentAlignment = Alignment.Center) {
+                Text(tr("Search Reddit", "搜索 Reddit"), textModifier, color = cs.onSurfaceVariant, fontSize = 16.sp, maxLines = 1)
             }
         }
         BarAvatar(username, onAvatar)
@@ -434,7 +435,7 @@ private fun ProfileAvatar(username: String, size: Dp, onClick: () -> Unit) {
         imageUrl = me?.iconUrl,
         fontSize = 16.sp,
         modifier = Modifier
-            .semantics { contentDescription = "Your profile" }
+            .semantics { contentDescription = tr("Your profile", "你的个人资料") }
             .clickable(role = Role.Button, onClick = onClick),
     )
 }
@@ -448,7 +449,7 @@ private fun ApiUsagePill(modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val rl by app.rateLimit.collectAsStateWithLifecycle()
     val r = rl
-    val label = if (r == null) "API usage · no calls yet" else "API ${r.used}/${r.total} · resets ${r.secondsLeft()}s"
+    val label = if (r == null) tr("API usage · no calls yet", "API 用量 · 暂无请求") else tr("API ${r.used}/${r.total} · resets ${r.secondsLeft()}s", "API ${r.used}/${r.total} · ${r.secondsLeft()} 秒后重置")
     GlassSurface(modifier) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Speed, null, tint = cs.onSurfaceVariant)
@@ -553,13 +554,13 @@ private fun ToolbarPanel(
                     ) {
                         Icon(SearchIcon, null, tint = cs.onSurfaceVariant)
                         Spacer(Modifier.width(12.dp))
-                        Text("Search Reddit", Modifier.weight(1f), color = cs.onSurfaceVariant, maxLines = 1, fontSize = 16.sp)
+                        Text(tr("Search Reddit", "搜索 Reddit"), Modifier.weight(1f), color = cs.onSurfaceVariant, maxLines = 1, fontSize = 16.sp)
                         ProfileAvatar(username, 44.dp, onProfile)
                     }
                     }
                     // The feed's images and videos, full screen, one after another (#103).
                     TopBarMenuItem.BROWSE_MEDIA ->
-                        PanelButton(Icons.Outlined.VideoLibrary, "Browse media", Modifier.fillMaxWidth(), onBrowseMedia ?: {}, corners(0))
+                        PanelButton(Icons.Outlined.VideoLibrary, tr("Browse media", "浏览媒体"), Modifier.fillMaxWidth(), onBrowseMedia ?: {}, corners(0))
                     TopBarMenuItem.LAYOUT -> Column(
                         Modifier
                             .fillMaxWidth()
@@ -567,7 +568,7 @@ private fun ToolbarPanel(
                             .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                     ) {
                         Text(
-                            "Layout",
+                            tr("Layout", "布局"),
                             Modifier.padding(start = 6.dp, top = 12.dp, bottom = 8.dp),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -633,11 +634,11 @@ private fun ToolbarPanel(
 /** Blend's header subtitle: what its Reddit Home source is contributing right now. */
 private fun blendSubtitle(state: com.bennybar.luli_for_reddit.feature.foryou.RedditHomeEngine.BlendState?): String = when (state) {
     is com.bennybar.luli_for_reddit.feature.foryou.RedditHomeEngine.BlendState.Included ->
-        if (state.count == 0) "Beta · no Reddit Home picks yet" else "Beta · ${state.count} Reddit Home pick${if (state.count == 1) "" else "s"}"
-    com.bennybar.luli_for_reddit.feature.foryou.RedditHomeEngine.BlendState.Loading -> "Beta · Reddit Home loading…"
+        if (state.count == 0) tr("Beta · no Reddit Home picks yet", "测试版 · 暂无 Reddit 首页推荐") else tr("Beta · ${state.count} Reddit Home pick${if (state.count == 1) "" else "s"}", "测试版 · ${state.count} 条 Reddit 首页推荐")
+    com.bennybar.luli_for_reddit.feature.foryou.RedditHomeEngine.BlendState.Loading -> tr("Beta · Reddit Home loading…", "测试版 · Reddit 首页加载中…")
     is com.bennybar.luli_for_reddit.feature.foryou.RedditHomeEngine.BlendState.Unavailable ->
-        if (state.signedOut) "Beta · Reddit Home signed out: showing For You" else "Beta · Reddit Home unavailable: showing For You"
-    null -> "Your Reddit Home + For You · Beta"
+        if (state.signedOut) tr("Beta · Reddit Home signed out: showing For You", "测试版 · Reddit 首页未登录：显示为你推荐") else tr("Beta · Reddit Home unavailable: showing For You", "测试版 · Reddit 首页不可用：显示为你推荐")
+    null -> tr("Your Reddit Home + For You · Beta", "你的 Reddit 首页 + 为你推荐 · 测试版")
 }
 
 /** One of Home's favorites (#311): a custom feed or a community, its feed key and picture. */
@@ -683,7 +684,7 @@ private suspend fun showFavoritesSheet(mainTitle: String, favorites: List<HomeFa
         ModalBottomSheet(onDismissRequest = { done(null) }) {
             TapGuard {
                 Column(Modifier.navigationBarsPadding()) {
-                    MenuLabel("Show on Home")
+                    MenuLabel(tr("Show on Home", "在首页显示"))
                     MenuGroup {
                         item(mainTitle, com.bennybar.luli_for_reddit.ui.HomeFilledIcon, selected = selected == null) { done("") }
                         for (f in favorites) {

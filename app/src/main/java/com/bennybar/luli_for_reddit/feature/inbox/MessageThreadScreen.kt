@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.net.uploadToCatbox
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.auth.BloomTextField
 import com.bennybar.luli_for_reddit.feature.compose.AttachmentPreview
 import com.bennybar.luli_for_reddit.feature.compose.MediaAttachment
@@ -110,7 +111,7 @@ fun MessageThreadScreen(fullname: String) {
     LaunchedEffect(attempt) {
         loadError = null
         try {
-            root = app.repository.getMessageThread(fullname) ?: throw Exception("This message is no longer available.")
+            root = app.repository.getMessageThread(fullname) ?: throw Exception(tr("This message is no longer available.", "此私信已不可用。"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -124,14 +125,14 @@ fun MessageThreadScreen(fullname: String) {
             TopAppBar(
                 title = {
                     Text(
-                        r?.subject?.ifEmpty { null } ?: "Message",
+                        r?.subject?.ifEmpty { null } ?: tr("Message", "私信"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -190,7 +191,7 @@ fun ConversationScreen(key: String) {
                             Spacer(Modifier.size(10.dp))
                         }
                         Text(
-                            c?.let { if (it.with.isSubreddit) subredditName(it.with.name) else userName(it.with.name) } ?: "Messages",
+                            c?.let { if (it.with.isSubreddit) subredditName(it.with.name) else userName(it.with.name) } ?: tr("Messages", "私信"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -198,7 +199,7 @@ fun ConversationScreen(key: String) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -212,7 +213,7 @@ fun ConversationScreen(key: String) {
                 c != null -> Thread(c.threads, conversation = true)
                 state.loading -> Loading(Modifier.align(Alignment.Center))
                 state.error != null -> ErrorView(state.error, onRetry = { app.inbox.refresh("messages") })
-                else -> Text("These messages aren't loaded any more.", Modifier.align(Alignment.Center).padding(32.dp))
+                else -> Text(tr("These messages aren't loaded any more.", "这些私信已不再加载。"), Modifier.align(Alignment.Center).padding(32.dp))
             }
         }
     }
@@ -281,7 +282,7 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
                     text = if (text.isEmpty()) url else "$text\n\n$url"
                 }
                 // The repository follows the session: after an account switch it would go out as the other account.
-                if (app.session.username != user) throw Exception("You switched accounts, so this wasn't sent")
+                if (app.session.username != user) throw Exception(tr("You switched accounts, so this wasn't sent", "你已切换账号，因此未发送"))
                 app.repository.sendReply(target, text)
                 // The sender's draft, whoever is signed in by now.
                 app.drafts.clear(draftKey, user)
@@ -343,16 +344,16 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
             val choice = Overlays.show<Int> { done ->
                 ModalBottomSheet(onDismissRequest = { done(null) }) {
                     Column(Modifier.navigationBarsPadding()) {
-                        AttachOption(Icons.Outlined.Image, "Attach image") { done(0) }
-                        AttachOption(Icons.Outlined.Videocam, "Attach video") { done(1) }
-                        AttachOption(Icons.Rounded.ContentPaste, "Paste image") { done(2) }
+                        AttachOption(Icons.Outlined.Image, tr("Attach image", "添加图片")) { done(0) }
+                        AttachOption(Icons.Outlined.Videocam, tr("Attach video", "添加视频")) { done(1) }
+                        AttachOption(Icons.Rounded.ContentPaste, tr("Paste image", "粘贴图片")) { done(2) }
                     }
                 }
             } ?: return@launch
             when (choice) {
                 0 -> setMedia { pick(isVideo = false) }
                 1 -> setMedia { pick(isVideo = true) }
-                else -> setMedia(emptyMsg = "No image on the clipboard.") { pasteImageAttachment(context) }
+                else -> setMedia(emptyMsg = tr("No image on the clipboard.", "剪贴板中没有图片。")) { pasteImageAttachment(context) }
             }
         }
     }
@@ -371,7 +372,7 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
                         // The date and subject as a small pill (#358).
                         is ChatEntry.ThreadStart -> Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
                             Text(
-                                "${dayLabel(e.root.createdUtc)} · ${e.root.subject.ifEmpty { "(no subject)" }}",
+                                "${dayLabel(e.root.createdUtc)} · ${e.root.subject.ifEmpty { tr("(no subject)", "（无主题）") }}",
                                 Modifier
                                     .widthIn(max = maxPill)
                                     .background(cs.surfaceContainerHigh, CircleShape)
@@ -386,7 +387,7 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
                         }
                         is ChatEntry.NewFrom -> Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             HorizontalDivider(Modifier.weight(1f), color = cs.outlineVariant)
-                            Text("${e.count} new", Modifier.padding(horizontal = 10.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.primary)
+                            Text(tr("${e.count} new", "${e.count} 条新消息"), Modifier.padding(horizontal = 10.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.primary)
                             HorizontalDivider(Modifier.weight(1f), color = cs.outlineVariant)
                         }
                         is ChatEntry.Message -> MessageBubble(e.message, me, maxBubble, bubbleRun(entries, i))
@@ -412,11 +413,11 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
                     value = reply,
                     onValueChange = ::setReply,
                     modifier = Modifier.weight(1f),
-                    placeholder = "Message",
+                    placeholder = tr("Message", "私信"),
                     shape = RoundedCornerShape(28.dp),
                     trailingIcon = {
                         IconButton(onClick = ::showAttachMenu, enabled = !sending && !attaching) {
-                            Icon(Icons.Rounded.AttachFile, "Attach")
+                            Icon(Icons.Rounded.AttachFile, tr("Attach", "附件"))
                         }
                     },
                     singleLine = false,
@@ -434,7 +435,7 @@ private fun Thread(threads: List<InboxItem>, conversation: Boolean, draftKey: St
                     colors = sendingIconButtonColors(sending),
                 ) {
                     if (sending) Loading(Modifier.size(24.dp), color = LocalContentColor.current)
-                    else Icon(Icons.AutoMirrored.Rounded.Send, "Send")
+                    else Icon(Icons.AutoMirrored.Rounded.Send, tr("Send", "发送"))
                 }
             }
         }
@@ -456,8 +457,8 @@ private fun dayLabel(at: Long): String {
     val zone = java.time.ZoneId.systemDefault()
     val d = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = java.time.LocalDate.now(zone)
-    val pattern = if (d.year == today.year) "MMM d" else "MMM d, yyyy"
-    return if (d == today) "Today" else d.format(java.time.format.DateTimeFormatter.ofPattern(pattern))
+    val pattern = if (d.year == today.year) tr("MMM d", "M月d日") else tr("MMM d, yyyy", "yyyy年M月d日")
+    return if (d == today) tr("Today", "今天") else d.format(java.time.format.DateTimeFormatter.ofPattern(pattern))
 }
 
 /**

@@ -50,6 +50,7 @@ import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.RedditConstants
 import com.bennybar.luli_for_reddit.core.net.loadWebSessionCookies
 import com.bennybar.luli_for_reddit.core.routeForRedditUrl
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.media.launchForResult
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
@@ -123,8 +124,8 @@ fun RedditWebScreen(url: String, title: String) {
                         progress = 0
                         crashed = false
                     } else view?.reload()
-                }) { Icon(Icons.Rounded.Refresh, "Reload") }
-                IconButton(onClick = { nav.openInBrowser(view?.url ?: url) }) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in browser") }
+                }) { Icon(Icons.Rounded.Refresh, tr("Reload", "重新加载")) }
+                IconButton(onClick = { nav.openInBrowser(view?.url ?: url) }) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, tr("Open in browser", "在浏览器中打开")) }
             })
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -137,12 +138,12 @@ fun RedditWebScreen(url: String, title: String) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        if (crashed) "The page stopped working."
-                        else "This page needs the website sign-in (Settings → Account → Login method).",
+                        if (crashed) tr("The page stopped working.", "页面已停止响应。")
+                        else tr("This page needs the website sign-in (Settings → Account → Login method).", "此页面需要使用网页登录（设置 → 账户 → 登录方式）。"),
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { nav.openInBrowser(url) }) { Text("Open in browser") }
+                    Button(onClick = { nav.openInBrowser(url) }) { Text(tr("Open in browser", "在浏览器中打开")) }
                 }
                 else -> AndroidView(
                     factory = { ctx ->

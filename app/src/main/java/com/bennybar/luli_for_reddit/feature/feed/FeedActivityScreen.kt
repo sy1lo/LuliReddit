@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.post.copyToClipboard
 
 /**
@@ -34,16 +35,19 @@ fun FeedActivityScreen() {
     val lines by FeedLog.lines.collectAsStateWithLifecycle()
     val s by app.settings.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { FeedLog.open() }
-    val settingsLine = "Keep feed for ${s.feedKeepMinutes} min · Refresh feed on open ${if (s.refreshFeedOnOpen) "on" else "off"}"
+    val settingsLine = tr(
+        "Keep feed for ${s.feedKeepMinutes} min · Refresh feed on open ${if (s.refreshFeedOnOpen) "on" else "off"}",
+        "保留信息流 ${s.feedKeepMinutes} 分钟 · 打开时刷新：${if (s.refreshFeedOnOpen) "开" else "关"}",
+    )
 
     Scaffold(
         topBar = {
-            BloomTopBar("Feed activity", actions = {
+            BloomTopBar(tr("Feed activity", "信息流活动"), actions = {
                 if (lines.isNotEmpty()) {
                     TextButton(onClick = {
                         copyToClipboard("Ilay ${com.bennybar.luli_for_reddit.BuildConfig.VERSION_NAME} · $settingsLine\n" + lines.joinToString("\n"))
-                    }) { Text("Copy") }
-                    TextButton(onClick = { FeedLog.clear() }) { Text("Clear") }
+                    }) { Text(tr("Copy", "复制")) }
+                    TextButton(onClick = { FeedLog.clear() }) { Text(tr("Clear", "清空")) }
                 }
             })
         },
@@ -56,8 +60,12 @@ fun FeedActivityScreen() {
         ) {
             item(key = "about") {
                 Text(
-                    "When your feeds loaded (Home, For You, communities), what started it and what came back. If a feed shows " +
-                        "old posts when you open Ilay, tap Copy and paste it into your report.\n\n$settingsLine",
+                    tr(
+                        "When your feeds loaded (Home, For You, communities), what started it and what came back. If a feed shows " +
+                            "old posts when you open Ilay, tap Copy and paste it into your report.\n\n$settingsLine",
+                        "记录你的信息流（首页、为你推荐、社区）何时加载、由什么触发以及返回了什么结果。如果打开 Ilay 时信息流仍显示旧帖子，" +
+                            "请点击“复制”并粘贴到问题反馈中。\n\n$settingsLine",
+                    ),
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp)
@@ -69,7 +77,7 @@ fun FeedActivityScreen() {
             }
             if (lines.isEmpty()) {
                 item(key = "empty") {
-                    Text("Nothing yet: loads will be listed here.", Modifier.padding(vertical = 16.dp), color = cs.onSurfaceVariant)
+                    Text(tr("Nothing yet: loads will be listed here.", "暂无记录：加载记录会显示在这里。"), Modifier.padding(vertical = 16.dp), color = cs.onSurfaceVariant)
                 }
             }
             itemsIndexed(lines, key = { i, _ -> i }) { _, line ->

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.ui.Overlays
 import kotlinx.coroutines.launch
 
@@ -49,8 +50,8 @@ fun MediaFolderSettingRow(modifier: Modifier = Modifier) {
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { Icon(Icons.Rounded.Folder, null) },
-        content = { Text("Save media to") },
-        supportingContent = { Text(folder?.name ?: "Gallery (Ilay album)") },
+        content = { Text(tr("Save media to", "媒体保存位置")) },
+        supportingContent = { Text(folder?.name ?: tr("Gallery (Ilay album)", "相册（Ilay 专辑）")) },
     )
 }
 
@@ -67,15 +68,15 @@ private suspend fun showFolderSheet(folder: MediaFolder?): FolderChoice? = Overl
                 modifier = Modifier.clickable { pick(FolderChoice.GALLERY) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Rounded.PhotoLibrary, null) },
-                content = { Text("Gallery (Ilay album)") },
+                content = { Text(tr("Gallery (Ilay album)", "相册（Ilay 专辑）")) },
                 trailingContent = { if (folder == null) Icon(Icons.Rounded.Check, null) },
             )
             ListItem(
                 modifier = Modifier.clickable { pick(FolderChoice.PICK) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Rounded.CreateNewFolder, null) },
-                content = { Text(folder?.name ?: "Choose a folder…") },
-                supportingContent = if (folder != null) ({ Text("Tap to change") }) else null,
+                content = { Text(folder?.name ?: tr("Choose a folder…", "选择文件夹…")) },
+                supportingContent = if (folder != null) ({ Text(tr("Tap to change", "点击更改")) }) else null,
                 trailingContent = { if (folder != null) Icon(Icons.Rounded.Check, null) },
             )
         }

@@ -1,6 +1,7 @@
 package com.bennybar.luli_for_reddit.feature.foryou
 
 import com.bennybar.luli_for_reddit.AppContainer
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.PostSort
 import com.bennybar.luli_for_reddit.data.TopTime
 import com.bennybar.luli_for_reddit.model.Listing
@@ -780,7 +781,7 @@ class ForYouEngine internal constructor(private val c: AppContainer, private val
         if (pool.isEmpty() && !answered) {
             firstError?.let { throw it }
             // Timeouts alone are a failure too: it was an empty feed that just ended.
-            if (failed) throw Exception("Reddit took too long to answer")
+            if (failed) throw Exception(tr("Reddit took too long to answer", "Reddit 响应超时"))
         }
         // Cold start: rank with what the seed learned (it ran alongside the
         // sources), waiting only so long for it.

@@ -16,6 +16,7 @@ import coil3.request.crossfade
 import coil3.video.VideoFrameDecoder
 import com.bennybar.luli_for_reddit.core.Analytics
 import com.bennybar.luli_for_reddit.core.AppLock
+import com.bennybar.luli_for_reddit.core.L10n
 import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.core.storage.FlutterMigration
 
@@ -27,6 +28,7 @@ class IlayApp : Application(), SingletonImageLoader.Factory {
         // before anything reads settings.
         FlutterMigration.runIfNeeded(this, app.prefs)
         app.settings.reload()
+        L10n.init(this, app.settings.value.appLanguage)
         app.start()
         app.session.reload()
         AppLock.start()

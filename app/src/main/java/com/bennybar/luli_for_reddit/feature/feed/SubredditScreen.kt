@@ -151,6 +151,7 @@ import coil3.compose.AsyncImage
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.feature.media.OpenNsfwCommunities
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.PostSort
 import com.bennybar.luli_for_reddit.data.TopTime
 import com.bennybar.luli_for_reddit.feature.settings.PickOption
@@ -247,7 +248,7 @@ class SubredditAboutViewModel(private val name: String) : ViewModel() {
                 done?.invoke(next)
             } catch (e: Exception) {
                 subOverride.value = currentlySubscribed
-                app.navigatorOrNull?.showActionError(if (next) "join" else "leave", e)
+                app.navigatorOrNull?.showActionError(if (next) tr("join", "加入") else tr("leave", "退出"), e)
             }
         }
     }
@@ -281,13 +282,13 @@ fun SubredditScreen(name: String) {
     val openMenu = {
         showBarMenu(
             listOfNotNull(
-                MenuAction(Icons.Outlined.Info, "About & rules", half = true) { scope.launch { showAbout(name, (about as? Async.Data)?.value) } },
-                MenuAction(Icons.Outlined.VideoLibrary, "Browse media", half = true) { openMediaBrowser(nav, name, listState) },
+                MenuAction(Icons.Outlined.Info, tr("About & rules", "简介与规则"), half = true) { scope.launch { showAbout(name, (about as? Async.Data)?.value) } },
+                MenuAction(Icons.Outlined.VideoLibrary, tr("Browse media", "浏览媒体"), half = true) { openMediaBrowser(nav, name, listState) },
                 if (anonymous || name.lowercase() in setOf("all", "popular")) null
-                else MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to a custom feed") { scope.launch { showAddToCustomFeed(name) } },
-                MenuAction(Icons.Outlined.Share, "Share", half = true) { nav.share("https://reddit.com/r/$name") },
+                else MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Add to a custom feed", "添加到自定义订阅")) { scope.launch { showAddToCustomFeed(name) } },
+                MenuAction(Icons.Outlined.Share, tr("Share", "分享"), half = true) { nav.share("https://reddit.com/r/$name") },
                 // Settings without leaving the community (#380). Short ones in pairs, as Home's (#398).
-                MenuAction(Icons.Outlined.Settings, "Settings", half = true) { nav.push(Route.Settings) },
+                MenuAction(Icons.Outlined.Settings, tr("Settings", "设置"), half = true) { nav.push(Route.Settings) },
             ),
             quickSwitches = true,
         )
@@ -317,15 +318,15 @@ fun SubredditScreen(name: String) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("This community is NSFW", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("This community is NSFW", "此社区包含 NSFW 内容"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Its posts are hidden because Hide NSFW posts is on.",
+                        tr("Its posts are hidden because Hide NSFW posts is on.", "由于已开启“隐藏 NSFW 帖子”，其帖子已被隐藏。"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
-                    FilledTonalButton(onClick = { nav.push(Route.ContentFilters) }) { Text("Content filters") }
+                    FilledTonalButton(onClick = { nav.push(Route.ContentFilters) }) { Text(tr("Content filters", "内容筛选")) }
                 }
             } else PostListView(
                 feedKey = name,
@@ -361,25 +362,25 @@ fun SubredditScreen(name: String) {
                     BannerTitleBar(
                         collapsing, name, (about as? Async.Data)?.value, vm,
                         onSearch = { nav.push(Route.Search(subreddit = name)) }, onMenu = openMenu,
-                        onJoined = { joined -> joinPill = if (joined) "Joined ${subredditName("r/$name")}" else "Left ${subredditName("r/$name")}" },
+                        onJoined = { joined -> joinPill = if (joined) tr("Joined ${subredditName("r/$name")}", "已加入 ${subredditName("r/$name")}") else tr("Left ${subredditName("r/$name")}", "已退出 ${subredditName("r/$name")}") },
                         onTop = { scope.launch { listState.animateScrollToItem(0) } },
                     )
                 } else if (settings.topBarMode == TopBarMode.FULL) {
                     // The Full bar, as on the tabs (#285): a round search bar that grows into
                     // the search page's field, its words with it.
                     FullSearchBar(
-                        "Search in ${subredditName("r/$name")}",
+                        tr("Search in ${subredditName("r/$name")}", "在 ${subredditName("r/$name")} 中搜索"),
                         onClick = { nav.push(Route.Search(subreddit = name)) },
                         pillModifier = Modifier.searchMorphSource(),
                         textModifier = Modifier.searchMorphSourceText(),
-                        actions = { IconButton(onClick = openMenu) { Icon(Icons.Rounded.MoreHoriz, "More") } },
+                        actions = { IconButton(onClick = openMenu) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) } },
                     )
                 } else BloomTopBar(
                     subredditName(name),
                     // Search, and the rest in the ⋯ menu: a row of five cropped the name (#112).
                     actions = {
-                        IconButton(onClick = { nav.push(Route.Search(subreddit = name)) }, Modifier.searchMorphSource()) { Icon(SearchIcon, "Search") }
-                        IconButton(onClick = openMenu) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                        IconButton(onClick = { nav.push(Route.Search(subreddit = name)) }, Modifier.searchMorphSource()) { Icon(SearchIcon, tr("Search", "搜索")) }
+                        IconButton(onClick = openMenu) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) }
                     },
                 )
             }
@@ -427,11 +428,11 @@ private fun BannerTitleBar(
                 modifier = if (icon != null) Modifier.opensPicture(icon, "r/$name") else Modifier,
             )
         },
-        subtitle = about?.let { "${compactNumber(it.subscribers)} members" },
+        subtitle = about?.let { tr("${compactNumber(it.subscribers)} members", "${compactNumber(it.subscribers)} 名成员") },
         onTop = onTop,
         leading = {
             if (sideBar) SideBarButton()
-            else IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            else IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
         },
         trailing = if (about == null) null else { enabled ->
             // Join as an icon by the name (#277): + to join, ✓ to leave; it never cuts the name.
@@ -442,7 +443,7 @@ private fun BannerTitleBar(
             FilledTonalIconToggleButton(
                 checked = subscribed,
                 onCheckedChange = { vm.toggleSub(about.name, subscribed, onJoined) },
-                modifier = Modifier.size(JOIN).semantics { contentDescription = if (subscribed) "Leave $label" else "Join $label" },
+                modifier = Modifier.size(JOIN).semantics { contentDescription = if (subscribed) tr("Leave $label", "退出 $label") else tr("Join $label", "加入 $label") },
                 enabled = enabled,
                 shape = press.shape,
                 interactionSource = press.source,
@@ -457,8 +458,8 @@ private fun BannerTitleBar(
     ) {
         // Search and ⋯ share one pill, spaced as on Posts (#282).
         // What the search page's field grows out of (#285).
-        IconButton(onClick = onSearch, Modifier.searchMorphSource()) { Icon(SearchIcon, "Search") }
-        IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreHoriz, "More") }
+        IconButton(onClick = onSearch, Modifier.searchMorphSource()) { Icon(SearchIcon, tr("Search", "搜索")) }
+        IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) }
     }
 }
 
@@ -634,11 +635,11 @@ internal fun BannerHeaderBar(
             if (onName == null) {
                 Text(
                     name,
-                    if (onTop != null && p > 0.9f) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Scroll to top", onClick = onTop) else Modifier,
+                    if (onTop != null && p > 0.9f) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = tr("Scroll to top", "返回顶部"), onClick = onTop) else Modifier,
                     fontSize = fontSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Switch or add account", onClick = onName),
+                    Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = tr("Switch or add account", "切换或添加账号"), onClick = onName),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(name, Modifier.weight(1f, fill = false), fontSize = fontSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -811,7 +812,7 @@ internal fun AboutCard(description: String) {
                 },
             )
             if (long) TextButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                Text(if (open) "Show less" else "Show all")
+                Text(if (open) tr("Show less", "收起") else tr("Show all", "展开全部"))
             }
         }
     }
@@ -839,9 +840,9 @@ private fun SubredditError(name: String, error: Throwable, vm: SubredditAboutVie
         }
         val on = subscribed
         if (on != null) {
-            FilledTonalToggleButton(checked = on, onCheckedChange = { vm.toggleSub(name, on) }) { Text(if (on) "Joined" else "Join") }
+            FilledTonalToggleButton(checked = on, onCheckedChange = { vm.toggleSub(name, on) }) { Text(if (on) tr("Joined", "已加入") else tr("Join", "加入")) }
         } else if ((error as? RedditApiException)?.reason == null) {
-            TextButton(onClick = vm::retry) { Text("Retry") }
+            TextButton(onClick = vm::retry) { Text(tr("Retry", "重试")) }
         }
     }
 }
@@ -880,11 +881,11 @@ private fun SubredditHeader(s: Subreddit, vm: SubredditAboutViewModel) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(subredditName(s.namePrefixed), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                        Text("${compactNumber(s.subscribers)} members", color = cs.onSurfaceVariant)
+                        Text(tr("${compactNumber(s.subscribers)} members", "${compactNumber(s.subscribers)} 名成员"), color = cs.onSurfaceVariant)
                     }
                     // One toggle: its shape and fill change with the state, and it reads as on/off.
                     FilledTonalToggleButton(checked = subscribed, onCheckedChange = { vm.toggleSub(s.name, subscribed) }) {
-                        Text(if (subscribed) "Joined" else "Join")
+                        Text(if (subscribed) tr("Joined", "已加入") else tr("Join", "加入"))
                     }
                 }
                 if (s.description.isNotEmpty()) {
@@ -914,7 +915,7 @@ private suspend fun showAbout(name: String, about: Subreddit?) {
                         Text(about.title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                     if (about != null) {
-                        Text("${compactNumber(about.subscribers)} members", Modifier.padding(top = 4.dp), color = cs.onSurfaceVariant)
+                        Text(tr("${compactNumber(about.subscribers)} members", "${compactNumber(about.subscribers)} 名成员"), Modifier.padding(top = 4.dp), color = cs.onSurfaceVariant)
                     }
                     if (signedIn) YourFlair(name)
                     OwnSort(name)
@@ -923,7 +924,7 @@ private suspend fun showAbout(name: String, about: Subreddit?) {
                         RedditMarkdown(about.description)
                     }
                     Spacer(Modifier.height(18.dp))
-                    SectionHeader("Rules")
+                    SectionHeader(tr("Rules", "规则"))
                     Spacer(Modifier.height(4.dp))
                 }
                 val r = rules
@@ -931,7 +932,7 @@ private suspend fun showAbout(name: String, about: Subreddit?) {
                     r == null -> item {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Loading() }
                     }
-                    r.isEmpty() -> item { Text("No rules listed.") }
+                    r.isEmpty() -> item { Text(tr("No rules listed.", "暂无规则。")) }
                     else -> items(r.size) { i -> RuleTile(i, r[i].first, r[i].second, first = i == 0, last = i == r.lastIndex) }
                 }
             }
@@ -976,8 +977,8 @@ private fun OwnSort(sub: String) {
     val own = settings.subredditSorts[sub.lowercase()]
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "Default sort: " + when {
-                own == null -> "${settings.defaultSort.label} (from Settings)"
+            tr("Default sort: ", "默认排序：") + when {
+                own == null -> tr("${settings.defaultSort.label} (from Settings)", "${settings.defaultSort.label}（跟随设置）")
                 own.sort.needsTime -> "${own.sort.label} · ${own.time.label}"
                 else -> own.sort.label
             },
@@ -987,7 +988,7 @@ private fun OwnSort(sub: String) {
         TextButton(onClick = {
             scope.launch {
                 val pick = pickOption(
-                    listOf(PickOption("", "Same as Settings (${settings.defaultSort.label})")) +
+                    listOf(PickOption("", tr("Same as Settings (${settings.defaultSort.label})", "跟随设置（${settings.defaultSort.label}）"))) +
                         PostSort.entries.map { PickOption(it.path, it.label) },
                     own?.sort?.path ?: "",
                 ) ?: return@launch
@@ -996,7 +997,7 @@ private fun OwnSort(sub: String) {
                 app.settings.setSubredditSort(sub, sort?.let { SubredditSort(it, time) })
                 app.feed.controller(sub).changeSort(sort ?: settings.defaultSort, time)
             }
-        }) { Text("Change") }
+        }) { Text(tr("Change", "更改")) }
     }
 }
 
@@ -1019,16 +1020,16 @@ private fun YourFlair(sub: String) {
         if (current != null) {
             // Your flair as it shows beside your name: its colours and emoji (#405).
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text("Your flair: ", color = cs.onSurfaceVariant)
+                Text(tr("Your flair: ", "你的标签："), color = cs.onSurfaceVariant)
                 com.bennybar.luli_for_reddit.feature.compose.FlairTemplateChip(current)
             }
         } else Text(
             when {
-                selector == null -> "Your flair: …"
-                s == null -> "Your flair: couldn't load"
-                s.currentText != null -> "Your flair: ${s.currentText}"
-                s.choices.isEmpty() -> "No user flair in this community"
-                else -> "Your flair: none"
+                selector == null -> tr("Your flair: …", "你的标签：…")
+                s == null -> tr("Your flair: couldn't load", "你的标签：无法加载")
+                s.currentText != null -> tr("Your flair: ${s.currentText}", "你的标签：${s.currentText}")
+                s.choices.isEmpty() -> tr("No user flair in this community", "此社区没有用户标签")
+                else -> tr("Your flair: none", "你的标签：无")
             },
             Modifier.weight(1f),
             color = cs.onSurfaceVariant,
@@ -1038,7 +1039,7 @@ private fun YourFlair(sub: String) {
                 scope.launch {
                     if (pickUserFlair(sub, s)) version++
                 }
-            }) { Text("Change") }
+            }) { Text(tr("Change", "更改")) }
         }
     }
 }
@@ -1055,18 +1056,18 @@ private suspend fun pickUserFlair(sub: String, s: UserFlairSelector): Boolean {
         ModalBottomSheet(onDismissRequest = { done(null) }) {
             Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
                 Text(
-                    "Your flair in r/$sub",
+                    tr("Your flair in r/$sub", "你在 r/$sub 中的标签"),
                     Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 12.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 MenuGroup {
-                    item("No flair", selected = s.currentId == null && s.currentText == null, onClick = { done(NoFlair) })
+                    item(tr("No flair", "无标签"), selected = s.currentId == null && s.currentText == null, onClick = { done(NoFlair) })
                     for (c in s.choices) {
                         val drawn = c.text.isNotEmpty() || c.look.label != null
                         item(
-                            title = c.look.label?.text ?: c.text.ifEmpty { "(write your own)" },
-                            subtitle = if (c.editable) "You can change the text" else null,
+                            title = c.look.label?.text ?: c.text.ifEmpty { tr("(write your own)", "（自定义）") },
+                            subtitle = if (c.editable) tr("You can change the text", "可自定义文字") else null,
                             selected = c.id == s.currentId,
                             onClick = { done(c) },
                             titleContent = if (drawn) ({ com.bennybar.luli_for_reddit.feature.compose.FlairTemplateChip(c.look) }) else null,
@@ -1079,16 +1080,16 @@ private suspend fun pickUserFlair(sub: String, s: UserFlairSelector): Boolean {
     val choice = picked as? UserFlairChoice
     var text: String? = null
     if (choice != null && choice.editable) {
-        val r = textDialog("Flair text", initial = if (choice.id == s.currentId) s.currentText ?: choice.text else choice.text) as? TextResult.Save
+        val r = textDialog(tr("Flair text", "标签文字"), initial = if (choice.id == s.currentId) s.currentText ?: choice.text else choice.text) as? TextResult.Save
             ?: return false
         text = r.text.trim()
     }
     return try {
         app.repository.setUserFlair(sub, app.session.username, choice, text)
-        app.navigatorOrNull?.showSnackbar(if (choice == null) "Flair removed" else "Flair set")
+        app.navigatorOrNull?.showSnackbar(if (choice == null) tr("Flair removed", "已移除标签") else tr("Flair set", "已设置标签"))
         true
     } catch (e: Exception) {
-        app.navigatorOrNull?.showActionError("set your flair", e)
+        app.navigatorOrNull?.showActionError(tr("set your flair", "设置标签"), e)
         false
     }
 }

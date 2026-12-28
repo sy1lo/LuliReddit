@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.markdown.RedditMarkdown
 import com.bennybar.luli_for_reddit.model.Comment
 import com.bennybar.luli_for_reddit.model.Post
@@ -85,7 +86,7 @@ fun SavedScreen() {
         app.scope.launch {
             try {
                 app.repository.setSaved(fullname, false)
-                app.navigator.showSnackbar("Removed from Saved", actionLabel = "Undo") {
+                app.navigator.showSnackbar(tr("Removed from Saved", "已从收藏中移除"), actionLabel = tr("Undo", "撤销")) {
                     removed = removed - fullname
                     post?.let { app.postOverrides.setSaved(it, true) }
                     app.scope.launch {
@@ -95,14 +96,14 @@ fun SavedScreen() {
                             // Not saved again after all: out of the list, as Reddit has it.
                             removed = removed + fullname
                             post?.let { app.postOverrides.setSaved(it, false) }
-                            app.navigator.showActionError("save", e)
+                            app.navigator.showActionError(tr("save", "收藏"), e)
                         }
                     }
                 }
             } catch (e: Exception) {
                 removed = removed - fullname
                 post?.let { app.postOverrides.setSaved(it, true) }
-                app.navigator.showActionError("unsave", e)
+                app.navigator.showActionError(tr("unsave", "取消收藏"), e)
             }
         }
     }
@@ -138,10 +139,10 @@ fun SavedScreen() {
     val header = rememberPageHeader(listState)
     // Search lives in the bar: with the big header a 🔍 that opens a field across it (#247),
     // with the Full bar the tabs' round search bar (#285).
-    val barSearch = rememberBarSearch("Search saved", queryState)
+    val barSearch = rememberBarSearch(tr("Search saved", "搜索收藏"), queryState)
     val chipsRow = @Composable { modifier: Modifier ->
         Row(modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((k, label) in listOf("all" to "All", "posts" to "Posts", "comments" to "Comments")) {
+            for ((k, label) in listOf("all" to tr("All", "全部"), "posts" to tr("Posts", "帖子"), "comments" to tr("Comments", "评论"))) {
                 FeedChip(label, type == k) { type = k }
             }
         }
@@ -199,19 +200,19 @@ fun SavedScreen() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("Could not load saved.\n${friendlyError(state.error)}", textAlign = TextAlign.Center)
+                        Text(tr("Could not load saved.\n${friendlyError(state.error)}", "无法加载收藏。\n${friendlyError(state.error)}"), textAlign = TextAlign.Center)
                         Spacer(Modifier.height(12.dp))
-                        Button(onClick = { source.load() }) { Text("Retry") }
+                        Button(onClick = { source.load() }) { Text(tr("Retry", "重试")) }
                     }
                 }
                 filtered.isEmpty() -> item(key = "state") {
                     Box(Modifier.fillParentMaxWidth().fillParentMaxHeight(0.6f), contentAlignment = Alignment.Center) {
                         Text(
                             when {
-                                state.items.isEmpty() -> "Nothing saved"
+                                state.items.isEmpty() -> tr("Nothing saved", "暂无收藏内容")
                                 query.isBlank() && type == "all" ->
-                                    if (hideNsfw && state.items.any { if (it is Post) it.over18 else (it as Comment).over18 }) "NSFW posts are hidden" else "Nothing saved"
-                                else -> "No matches"
+                                    if (hideNsfw && state.items.any { if (it is Post) it.over18 else (it as Comment).over18 }) tr("NSFW posts are hidden", "已隐藏 NSFW 帖子") else tr("Nothing saved", "暂无收藏内容")
+                                else -> tr("No matches", "没有匹配的内容")
                             },
                         )
                     }
@@ -257,7 +258,7 @@ fun SavedScreen() {
             )
         }
         HidingTopBar(bar) {
-            BloomTopBar("Saved", collapsing = header, search = barSearch)
+            BloomTopBar(tr("Saved", "收藏"), collapsing = header, search = barSearch)
         }
     }
 }

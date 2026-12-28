@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
 import com.bennybar.luli_for_reddit.state.OfflineThread
@@ -45,13 +46,16 @@ fun OfflineScreen() {
     val threads by app.offline.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val header = rememberPageHeader(listState)
-    Scaffold(Modifier.collapsingHeader(header), topBar = { BloomTopBar("Read later", collapsing = header) }, containerColor = cs.surface) { padding ->
+    Scaffold(Modifier.collapsingHeader(header), topBar = { BloomTopBar(tr("Read later", "稍后阅读"), collapsing = header) }, containerColor = cs.surface) { padding ->
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             if (threads.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        "Nothing saved yet. Use \"Save for offline\" in a post's ⋯ menu to keep it, with its comments, " +
-                            "for reading without a connection.",
+                        tr(
+                            "Nothing saved yet. Use \"Save for offline\" in a post's ⋯ menu to keep it, with its comments, " +
+                                "for reading without a connection.",
+                            "暂无稍后阅读的内容。在帖子的 ⋯ 菜单中使用“离线保存”，即可连同评论一起保存，方便离线阅读。",
+                        ),
                         textAlign = TextAlign.Center,
                         color = cs.onSurfaceVariant,
                     )
@@ -81,12 +85,12 @@ private fun OfflineRow(t: OfflineThread) {
             Box(
                 Modifier.fillMaxSize().background(cs.errorContainer).padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
-            ) { Icon(Icons.Rounded.DeleteOutline, "Remove", tint = cs.onErrorContainer) }
+            ) { Icon(Icons.Rounded.DeleteOutline, tr("Remove", "移除"), tint = cs.onErrorContainer) }
         },
     ) {
         Tile(
             title = { Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            subtitle = { Text("${subredditName(t.subreddit)} · saved ${timeAgo(t.savedAt)}") },
+            subtitle = { Text(tr("${subredditName(t.subreddit)} · saved ${timeAgo(t.savedAt)}", "${subredditName(t.subreddit)} · 保存于 ${timeAgo(t.savedAt)}")) },
             leading = { Icon(Icons.Rounded.OfflinePin, null) },
             modifier = Modifier.background(cs.surface),
             onClick = { nav.push(Route.Post(t.subreddit.ifEmpty { "_" }, t.id)) },

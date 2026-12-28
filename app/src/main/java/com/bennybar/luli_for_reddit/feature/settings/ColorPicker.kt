@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.ui.Overlays
 import com.bennybar.luli_for_reddit.ui.theme.AppTheme
 import kotlin.math.abs
@@ -93,7 +94,7 @@ internal suspend fun pickCustomColor(initial: Long): Long? = Overlays.show<Long>
     val scheme = remember(argb, dark) { AppTheme.fromSeed(Color(argb.toInt()), dark) }
     AlertDialog(
         onDismissRequest = { done(null) },
-        title = { Text("Custom color") },
+        title = { Text(tr("Custom color", "自定义颜色")) },
         text = {
             Column {
                 Box(
@@ -160,7 +161,7 @@ internal suspend fun pickCustomColor(initial: Long): Long? = Overlays.show<Long>
                 }
             }
         },
-        dismissButton = { TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
-        confirmButton = { Button(onClick = { done(argb) }, shapes = ButtonDefaults.shapes()) { Text("Use color") } },
+        dismissButton = { TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text(tr("Cancel", "取消")) } },
+        confirmButton = { Button(onClick = { done(argb) }, shapes = ButtonDefaults.shapes()) { Text(tr("Use color", "使用此颜色")) } },
     )
 }

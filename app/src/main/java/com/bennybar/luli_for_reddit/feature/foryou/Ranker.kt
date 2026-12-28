@@ -1,5 +1,6 @@
 package com.bennybar.luli_for_reddit.feature.foryou
 
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Post
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.Locale
@@ -268,53 +269,59 @@ fun rankForYou(pool: List<Candidate>, i: RankInputs, pageSize: Int = 50): RankRe
         // Explanation from what actually moved the score.
         val topKw = i.topKeyword?.invoke(p.title)
         val drivers = buildList {
-            if (likedTopic != null) add(ln(1.6) to "You asked for more about “$likedTopic”")
-            if (explicitSub > 0) add(ln(1.6) to "You asked for more from r/${p.subreddit}")
-            if (fav) add(ln(4 / 2.5) to "★ Favourite · r/${p.subreddit}")
-            if (a >= K_ENGAGED_INTEREST) add(ln(wInterest) to "From r/${p.subreddit}")
-            if (topKw != null && kw > 0) add(ln(kwMult) to "Because you read about “$topKw”")
+            if (likedTopic != null) add(ln(1.6) to tr("You asked for more about “$likedTopic”", "你希望多看关于“$likedTopic”的内容"))
+            if (explicitSub > 0) add(ln(1.6) to tr("You asked for more from r/${p.subreddit}", "你希望多看 r/${p.subreddit} 的内容"))
+            if (fav) add(ln(4 / 2.5) to tr("★ Favourite · r/${p.subreddit}", "★ 收藏 · r/${p.subreddit}"))
+            if (a >= K_ENGAGED_INTEREST) add(ln(wInterest) to tr("From r/${p.subreddit}", "来自 r/${p.subreddit}"))
+            if (topKw != null && kw > 0) add(ln(kwMult) to tr("Because you read about “$topKw”", "因为你看过关于“$topKw”的内容"))
         }.sortedByDescending { it.first }
         val reason = when {
-            alreadyRead -> "You read about this already"
+            alreadyRead -> tr("You read about this already", "你已看过相关内容")
             drivers.isNotEmpty() && drivers.first().first > ln(1.15) -> drivers.first().second
-            age < 6 && p.score > 1000 && vp > 0.8 -> "Trending on Reddit"
+            age < 6 && p.score > 1000 && vp > 0.8 -> tr("Trending on Reddit", "Reddit 热门趋势")
             // Blend: say it came from your Reddit Home (yours, or Reddit's pick).
-            fromHome && subd -> "In your Reddit Home · r/${p.subreddit}"
-            fromHome -> "Recommended by Reddit · r/${p.subreddit}"
-            subd -> "Subscribed · r/${p.subreddit}"
-            c.source == "community" -> "Discover · r/${p.subreddit}, near communities you visit"
-            else -> "Discover · r/${p.subreddit}"
+            fromHome && subd -> tr("In your Reddit Home · r/${p.subreddit}", "来自你的 Reddit 主页 · r/${p.subreddit}")
+            fromHome -> tr("Recommended by Reddit · r/${p.subreddit}", "Reddit 推荐 · r/${p.subreddit}")
+            subd -> tr("Subscribed · r/${p.subreddit}", "已订阅 · r/${p.subreddit}")
+            c.source == "community" -> tr("Discover · r/${p.subreddit}, near communities you visit", "发现 · r/${p.subreddit}，与你常看的社区相关")
+            else -> tr("Discover · r/${p.subreddit}", "发现 · r/${p.subreddit}")
         }
 
         val why = buildList {
             add(
                 when {
-                    fav -> "r/${p.subreddit} is one of your favourites"
-                    subd -> "You're subscribed to r/${p.subreddit}"
-                    a >= K_ENGAGED_INTEREST -> "Because you engage with r/${p.subreddit} (you don't follow it)"
-                    fromHome -> "Reddit recommends r/${p.subreddit} to you (you don't follow it)"
-                    else -> "Discovery: you don't follow r/${p.subreddit}"
+                    fav -> tr("r/${p.subreddit} is one of your favourites", "r/${p.subreddit} 是你收藏的社区")
+                    subd -> tr("You're subscribed to r/${p.subreddit}", "你已订阅 r/${p.subreddit}")
+                    a >= K_ENGAGED_INTEREST -> tr("Because you engage with r/${p.subreddit} (you don't follow it)", "因为你经常在 r/${p.subreddit} 互动（未订阅）")
+                    fromHome -> tr("Reddit recommends r/${p.subreddit} to you (you don't follow it)", "Reddit 向你推荐了 r/${p.subreddit}（未订阅）")
+                    else -> tr("Discovery: you don't follow r/${p.subreddit}", "发现：你未订阅 r/${p.subreddit}")
                 },
             )
-            if (fromHome) add("In your Reddit Home${p.feedReason?.let { ": “$it”" } ?: ""} (${pct(homeMult)})")
+            if (fromHome) add(tr("In your Reddit Home${p.feedReason?.let { ": “$it”" } ?: ""} (${pct(homeMult)})", "来自你的 Reddit 主页${p.feedReason?.let { "：“$it”" } ?: ""}（${pct(homeMult)}）"))
             if (explicitSub != 0) {
-                add("You asked for ${if (explicitSub > 0) "more" else "less"} from r/${p.subreddit} (${pct(eSub)})")
+                add(
+                    if (explicitSub > 0) tr("You asked for more from r/${p.subreddit} (${pct(eSub)})", "你希望多看 r/${p.subreddit}（${pct(eSub)}）")
+                    else tr("You asked for less from r/${p.subreddit} (${pct(eSub)})", "你希望少看 r/${p.subreddit}（${pct(eSub)}）"),
+                )
             }
-            if (kotlin.math.abs(wInterest - 1) > 0.05) add("Your activity in r/${p.subreddit} (${pct(wInterest)})")
-            if (likedTopic != null) add("You asked for more about “$likedTopic” (×1.6)")
-            if (dislikedTopic != null) add("You asked for less about “$dislikedTopic” (×0.3)")
+            if (kotlin.math.abs(wInterest - 1) > 0.05) add(tr("Your activity in r/${p.subreddit} (${pct(wInterest)})", "你在 r/${p.subreddit} 的活跃度（${pct(wInterest)}）"))
+            if (likedTopic != null) add(tr("You asked for more about “$likedTopic” (×1.6)", "你希望多看关于“$likedTopic”的内容（×1.6）"))
+            if (dislikedTopic != null) add(tr("You asked for less about “$dislikedTopic” (×0.3)", "你希望少看关于“$dislikedTopic”的内容（×0.3）"))
             if (kotlin.math.abs(kwMult - 1) > 0.05) {
-                add("Topics you read${if (topKw != null) ", like “$topKw”" else ""} (${pct(kwMult)})")
+                add(tr("Topics you read${if (topKw != null) ", like “$topKw”" else ""} (${pct(kwMult)})", "你常看的主题${if (topKw != null) "，例如“$topKw”" else ""}（${pct(kwMult)}）"))
             }
-            if (vp > 0.8) add("Doing well in r/${p.subreddit} right now")
+            if (vp > 0.8) add(tr("Doing well in r/${p.subreddit} right now", "当前在 r/${p.subreddit} 热度很高"))
             if (kotlin.math.abs(tMult - 1) > 0.05) {
-                add("${if (tMult > 1) "You often open" else "You rarely open"} ${postTypeLabel(p)} posts (${pct(tMult)})")
+                add(
+                    if (tMult > 1) tr("You often open ${postTypeLabel(p)} posts (${pct(tMult)})", "你经常打开${postTypeLabel(p)}帖子（${pct(tMult)}）")
+                    else tr("You rarely open ${postTypeLabel(p)} posts (${pct(tMult)})", "你很少打开${postTypeLabel(p)}帖子（${pct(tMult)}）"),
+                )
             }
-            if (tp > 0.85 && p.numComments >= 20) add("Lively discussion: ${p.numComments} comments (${pct(discussion)})")
-            if (shown >= 0.5) add("Seen ${shown.roundToInt()}× before (${pct(fatigue)})")
-            if (opened != null) add("You already opened it (×0.15)")
-            if (alreadyRead) add("You read about this already (×0.3)")
-            add("Source: ${sourceLabel(c.source)}")
+            if (tp > 0.85 && p.numComments >= 20) add(tr("Lively discussion: ${p.numComments} comments (${pct(discussion)})", "讨论热烈：${p.numComments} 条评论（${pct(discussion)}）"))
+            if (shown >= 0.5) add(tr("Seen ${shown.roundToInt()}× before (${pct(fatigue)})", "之前已看过 ${shown.roundToInt()} 次（${pct(fatigue)}）"))
+            if (opened != null) add(tr("You already opened it (×0.15)", "你已打开过（×0.15）"))
+            if (alreadyRead) add(tr("You read about this already (×0.3)", "你已看过相关内容（×0.3）"))
+            add(tr("Source: ${sourceLabel(c.source)}", "来源：${sourceLabel(c.source)}"))
         }
 
         val topical = max(0.0, kw) * fatigue * openedPen * eSub * eTopic * readPen
@@ -458,15 +465,15 @@ internal fun sameStory(a: Set<String>, b: Set<String>): Boolean {
 }
 
 private fun sourceLabel(source: String): String = when (source) {
-    "best" -> "your subscriptions (Best)"
-    "rising" -> "rising in your subscriptions"
+    "best" -> tr("your subscriptions (Best)", "你的订阅（最佳）")
+    "rising" -> tr("rising in your subscriptions", "你订阅的社区中热度上升")
     "popular" -> "r/popular"
-    "favourite" -> "a favourite community"
-    "interest" -> "a community you engage with"
-    "community" -> "a community you've visited"
-    "explore" -> "today's top posts across Reddit"
-    "carry" -> "held over from the previous page"
-    "home" -> "your Reddit Home (Blend)"
+    "favourite" -> tr("a favourite community", "收藏的社区")
+    "interest" -> tr("a community you engage with", "你经常互动的社区")
+    "community" -> tr("a community you've visited", "你访问过的社区")
+    "explore" -> tr("today's top posts across Reddit", "今日全站热门帖子")
+    "carry" -> tr("held over from the previous page", "上一页保留")
+    "home" -> tr("your Reddit Home (Blend)", "你的 Reddit 主页（混合推荐）")
     else -> source
 }
 
@@ -494,8 +501,8 @@ fun postTypeKey(p: Post): String = when (p.type) {
 }
 
 private fun postTypeLabel(p: Post) = when (postTypeKey(p)) {
-    "image" -> "image"
-    "video" -> "video"
-    "link" -> "link"
-    else -> "text"
+    "image" -> tr("image", "图片")
+    "video" -> tr("video", "视频")
+    "link" -> tr("link", "链接")
+    else -> tr("text", "文字")
 }

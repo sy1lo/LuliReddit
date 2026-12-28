@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
 import kotlinx.coroutines.launch
@@ -37,9 +38,9 @@ fun FrontpageScreen() {
     Scaffold(
         topBar = {
             BloomTopBar(
-                "Frontpage",
+                tr("Frontpage", "首页"),
                 actions = {
-                    IconButton(onClick = { nav.push(Route.Search()) }) { Icon(SearchIcon, "Search") }
+                    IconButton(onClick = { nav.push(Route.Search()) }) { Icon(SearchIcon, tr("Search", "搜索")) }
                 },
             )
         },

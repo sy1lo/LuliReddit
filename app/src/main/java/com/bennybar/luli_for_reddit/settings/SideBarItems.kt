@@ -1,22 +1,25 @@
 package com.bennybar.luli_for_reddit.settings
 
 import androidx.compose.runtime.Immutable
+import com.bennybar.luli_for_reddit.core.tr
 
 /**
  * An entry under the side bar's tabs (#109). Persisted by [id] (never change one) in
  * [PREFS_KEY]: their order, a hidden one as "-id". Settings can't be hidden: the
  * side bar may be the only way back in to it.
  */
-enum class SideBarItem(val id: String, val label: String) {
-    SAVED("saved", "Saved"),
-    CUSTOM_FEEDS("customFeeds", "Custom feeds"),
-    HISTORY("history", "History"),
-    OFFLINE("offline", "Read later"),
-    DRAFTS("drafts", "Drafts"),
-    SETTINGS("settings", "Settings"),
-    RECENTLY_VISITED("recentlyVisited", "Recently visited"),
-    FAVORITES("favorites", "Favorites"),
+enum class SideBarItem(val id: String, private val labelEn: String, private val labelZh: String) {
+    SAVED("saved", "Saved", "收藏"),
+    CUSTOM_FEEDS("customFeeds", "Custom feeds", "自定义订阅"),
+    HISTORY("history", "History", "历史记录"),
+    OFFLINE("offline", "Read later", "稍后阅读"),
+    DRAFTS("drafts", "Drafts", "草稿"),
+    SETTINGS("settings", "Settings", "设置"),
+    RECENTLY_VISITED("recentlyVisited", "Recently visited", "最近访问"),
+    FAVORITES("favorites", "Favorites", "收藏社区"),
     ;
+
+    val label: String get() = tr(labelEn, labelZh)
 
     companion object {
         const val PREFS_KEY = "sideBarItems"

@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.FileProvider
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.isImageUrl
 import com.bennybar.luli_for_reddit.core.net.Redgifs
 import com.bennybar.luli_for_reddit.model.Post
@@ -83,13 +84,13 @@ fun shareAsMedia(post: Post) {
         } catch (e: Exception) {
             dir.deleteRecursively()
             finished.value = true
-            nav.showSnackbar("Couldn't download the media to share")
+            nav.showSnackbar(tr("Couldn't download the media to share", "无法下载要分享的媒体"))
         }
     }
     job.invokeOnCompletion { cause ->
         if (cause is CancellationException) {
             dir.deleteRecursively()
-            nav.showSnackbar("Share cancelled")
+            nav.showSnackbar(tr("Share cancelled", "已取消分享"))
         }
         finished.value = true
     }
@@ -99,7 +100,7 @@ fun shareAsMedia(post: Post) {
                 finished.first { it }
                 done(null)
             }
-            SavingDialog(progress, onCancel = { job.cancel() }, verb = "Downloading")
+            SavingDialog(progress, onCancel = { job.cancel() }, verb = tr("Downloading", "下载中"))
         }
     }
 }

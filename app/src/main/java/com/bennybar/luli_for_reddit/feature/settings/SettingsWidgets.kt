@@ -2,6 +2,7 @@
 
 package com.bennybar.luli_for_reddit.feature.settings
 
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.FeedChip
 import com.bennybar.luli_for_reddit.feature.feed.MenuGroup
 import com.bennybar.luli_for_reddit.ui.switchThumb
@@ -210,7 +211,7 @@ internal suspend fun confirmDialog(
     title: String,
     text: String,
     confirm: String,
-    cancel: String = "Cancel",
+    cancel: String = tr("Cancel", "取消"),
 ): Boolean = Overlays.show<Boolean> { done ->
     AlertDialog(
         onDismissRequest = { done(false) },
@@ -222,7 +223,7 @@ internal suspend fun confirmDialog(
 } == true
 
 /** An info dialog with a single [close] button. */
-internal suspend fun infoDialog(title: String, text: String, close: String = "Close") {
+internal suspend fun infoDialog(title: String, text: String, close: String = tr("Close", "关闭")) {
     Overlays.show<Unit> { done ->
         AlertDialog(
             onDismissRequest = { done(null) },
@@ -285,11 +286,11 @@ internal suspend fun textDialog(
         },
         dismissButton = {
             androidx.compose.foundation.layout.Row {
-                if (removable) TextButton(onClick = { done(TextResult.Remove) }, shapes = ButtonDefaults.shapes()) { Text("Remove") }
-                TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+                if (removable) TextButton(onClick = { done(TextResult.Remove) }, shapes = ButtonDefaults.shapes()) { Text(tr("Remove", "移除")) }
+                TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text(tr("Cancel", "取消")) }
             }
         },
-        confirmButton = { Button(onClick = { done(TextResult.Save(text)) }, shapes = ButtonDefaults.shapes()) { Text("Save") } },
+        confirmButton = { Button(onClick = { done(TextResult.Save(text)) }, shapes = ButtonDefaults.shapes()) { Text(tr("Save", "保存")) } },
     )
 }
 
@@ -299,19 +300,19 @@ internal fun showHiddenSubsDialog() {
         val subs by app.hiddenHomeSubs.ids.collectAsStateWithLifecycle()
         AlertDialog(
             onDismissRequest = done,
-            title = { Text("Hidden subreddits") },
+            title = { Text(tr("Hidden subreddits", "已隐藏的社区")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (subs.isEmpty()) Text("None. Hide one from a post's ⋮ menu or a swipe; it comes back after 7 days.")
+                    if (subs.isEmpty()) Text(tr("None. Hide one from a post's ⋮ menu or a swipe; it comes back after 7 days.", "暂无。可在帖子的 ⋮ 菜单或滑动操作中隐藏社区，7 天后自动恢复。"))
                     for (sub in subs.sorted()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(subredditName(sub), Modifier.weight(1f))
-                            TextButton(onClick = { app.hiddenHomeSubs.remove(sub) }, shapes = ButtonDefaults.shapes()) { Text("Unhide") }
+                            TextButton(onClick = { app.hiddenHomeSubs.remove(sub) }, shapes = ButtonDefaults.shapes()) { Text(tr("Unhide", "取消隐藏")) }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = done, shapes = ButtonDefaults.shapes()) { Text("Done") } },
+            confirmButton = { TextButton(onClick = done, shapes = ButtonDefaults.shapes()) { Text(tr("Done", "完成")) } },
         )
     }
 }
@@ -400,7 +401,7 @@ internal fun SettingsSubheading(text: String, onPreview: (() -> Unit)? = null) {
         if (onPreview != null) {
             TextButton(onClick = onPreview, contentPadding = PaddingValues(horizontal = 12.dp)) {
                 Icon(Icons.Rounded.Visibility, null, Modifier.size(18.dp))
-                Text("Preview", Modifier.padding(start = 6.dp))
+                Text(tr("Preview", "预览"), Modifier.padding(start = 6.dp))
             }
         }
     }

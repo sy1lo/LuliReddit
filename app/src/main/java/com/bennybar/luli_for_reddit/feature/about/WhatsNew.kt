@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bennybar.luli_for_reddit.BuildConfig
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.home.ILAY_SUBREDDIT
 import com.bennybar.luli_for_reddit.feature.home.ilaySubredditActionNow
@@ -1675,7 +1676,7 @@ suspend fun maybeShowWhatsNew() {
                 Modifier.navigationBarsPadding().verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
             ) {
-                Text("What's new in Ilay $current", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(tr("What's new in Ilay $current", "Ilay $current 更新内容"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))
                 for (r in releases) ReleaseNotes(r, showVersion = releases.size > 1)
                 // Ilay's subreddit, where its news and help are (#372).
@@ -1685,15 +1686,15 @@ suspend fun maybeShowWhatsNew() {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("r/$ILAY_SUBREDDIT", fontWeight = FontWeight.SemiBold)
-                            Text("News, help and ideas", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("News, help and ideas", "动态、帮助与建议"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         FilledTonalButton(onClick = { done(WhatsNewChoice.Subreddit) }) { Text(ilayAction) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { done(WhatsNewChoice.All) }) { Text("All changes") }
+                    TextButton(onClick = { done(WhatsNewChoice.All) }) { Text(tr("All changes", "全部更新日志")) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = { done(WhatsNewChoice.Close) }) { Text("Got it") }
+                    Button(onClick = { done(WhatsNewChoice.Close) }) { Text(tr("Got it", "知道了")) }
                 }
             }
         }
@@ -1733,7 +1734,7 @@ private fun ReleaseNotes(r: Release, showVersion: Boolean = true) {
 @Composable
 fun WhatsNewScreen() {
     val cs = MaterialTheme.colorScheme
-    Scaffold(topBar = { BloomTopBar("What's new") }, containerColor = cs.surface) { padding ->
+    Scaffold(topBar = { BloomTopBar(tr("What's new", "更新日志")) }, containerColor = cs.surface) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 32.dp),

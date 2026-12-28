@@ -28,15 +28,19 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.PostSort
 import com.bennybar.luli_for_reddit.data.TopTime
 
 /** The app's typeface (Settings → App font). Persisted by [key] (`appFont`). */
-enum class AppFont(val key: String, val label: String, val description: String) {
-    ROBOTO("roboto", "Default", "Your phone's own font"), // was "Roboto" (#245); the key stays
-    GOOGLE_SANS("googlesans", "Google Sans", "The typeface of Google's own apps"),
-    GOOGLE_SANS_FLEX("googlesansflex", "Google Sans Flex", "Material 3 Expressive's: rounded titles, plain text to read"),
-    JAKARTA("jakarta", "Plus Jakarta Sans", "Rounder, with Unbounded for headlines");
+enum class AppFont(val key: String, private val labelEn: String, private val labelZh: String, private val descEn: String, private val descZh: String) {
+    ROBOTO("roboto", "Default", "默认", "Your phone's own font", "使用手机系统字体"), // was "Roboto" (#245); the key stays
+    GOOGLE_SANS("googlesans", "Google Sans", "Google Sans", "The typeface of Google's own apps", "Google 应用使用的字体"),
+    GOOGLE_SANS_FLEX("googlesansflex", "Google Sans Flex", "Google Sans Flex", "Material 3 Expressive's: rounded titles, plain text to read", "Material 3 Expressive 字体：圆润标题，清晰正文"),
+    JAKARTA("jakarta", "Plus Jakarta Sans", "Plus Jakarta Sans", "Rounder, with Unbounded for headlines", "更圆润，标题使用 Unbounded");
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descEn, descZh)
 
     companion object {
         fun parse(key: String?, fallback: AppFont) = entries.firstOrNull { it.key == key } ?: fallback
@@ -45,7 +49,13 @@ enum class AppFont(val key: String, val label: String, val description: String) 
 
 /** Order matters: persisted by index (`themeMode`), same as Flutter's ThemeMode. */
 /** Feed autoplay: off, only on an unmetered network (Wi-Fi), or always. */
-enum class AutoplayMode(val label: String) { OFF("Off"), WIFI("On Wi-Fi only"), ALWAYS("Always") }
+enum class AutoplayMode(private val labelEn: String, private val labelZh: String) {
+    OFF("Off", "关闭"),
+    WIFI("On Wi-Fi only", "仅 Wi-Fi"),
+    ALWAYS("Always", "始终开启");
+
+    val label: String get() = tr(labelEn, labelZh)
+}
 
 /**
  * The mode from its two prefs: the old switch (`autoplayMedia`) and, added
@@ -64,38 +74,49 @@ fun autoplayAllowed(mode: AutoplayMode, unmetered: Boolean) =
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Material's palette styles: how a colour becomes the app's colours (#114). Persisted by index (`paletteStyle`). */
-enum class PaletteStyle(val label: String) {
-    TONAL_SPOT("Tonal spot"),
-    EXPRESSIVE("Expressive"),
-    VIBRANT("Vibrant"),
-    FRUIT_SALAD("Fruit salad"),
-    RAINBOW("Rainbow"),
-    NEUTRAL("Neutral"),
-    MONOCHROME("Monochrome"),
+enum class PaletteStyle(private val labelEn: String, private val labelZh: String) {
+    TONAL_SPOT("Tonal spot", "色调点缀"),
+    EXPRESSIVE("Expressive", "丰富表现"),
+    VIBRANT("Vibrant", "鲜艳"),
+    FRUIT_SALAD("Fruit salad", "果盘"),
+    RAINBOW("Rainbow", "彩虹"),
+    NEUTRAL("Neutral", "中性"),
+    MONOCHROME("Monochrome", "单色");
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** Where the Posts-screen actions (search, new post, profile) live. Persisted by index. */
-enum class TopBarMode(val label: String, val description: String) {
-    FULL("Full top bar", "Search, new post and profile across the top (current)"),
-    EXPANDABLE("Expandable", "A big title that shrinks into the bar as you scroll, with search and ⋯ beside it"),
+enum class TopBarMode(private val labelEn: String, private val labelZh: String, private val descEn: String, private val descZh: String) {
+    FULL("Full top bar", "完整顶栏", "Search, new post and profile across the top (current)", "顶部显示搜索、发帖和个人资料按钮"),
+    EXPANDABLE("Expandable", "可折叠大标题", "A big title that shrinks into the bar as you scroll, with search and ⋯ beside it", "随滚动收起的大标题，右侧带搜索和 ⋯ 按钮");
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descEn, descZh)
 }
 
 /** How tall the Expandable top bar's header opens (#240). Persisted by index (never reorder). */
-enum class HeaderHeight(val label: String, val description: String) {
-    FOLDED("Folded", "Always the small bar, the title in it"),
-    MEDIUM("Medium", "The big title under the bar's buttons"),
-    TALL("Tall", "More room above the big title, as in 2.0.96"),
+enum class HeaderHeight(private val labelEn: String, private val labelZh: String, private val descEn: String, private val descZh: String) {
+    FOLDED("Folded", "收起", "Always the small bar, the title in it", "始终显示紧凑顶栏和标题"),
+    MEDIUM("Medium", "中等", "The big title under the bar's buttons", "按钮下方显示大标题"),
+    TALL("Tall", "高", "More room above the big title, as in 2.0.96", "大标题上方留出更多空间（同 2.0.96）");
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descEn, descZh)
 }
 
 /**
  * How round feed posts' cards and media are (#283): [factor] scales each corner's radius.
  * Persisted by index (never reorder).
  */
-enum class CornerRoundness(val label: String, val description: String, val factor: Float) {
-    ROUND("Round", "Soft, round corners, as designed", 1f),
-    MEDIUM("Medium", "Less round", 0.6f),
-    SMALL("Small", "Slightly rounded: photos keep more of their corners", 0.3f),
-    SQUARE("Square", "No rounding", 0f),
+enum class CornerRoundness(private val labelEn: String, private val labelZh: String, private val descEn: String, private val descZh: String, val factor: Float) {
+    ROUND("Round", "圆润", "Soft, round corners, as designed", "默认柔和圆角", 1f),
+    MEDIUM("Medium", "中等", "Less round", "适中圆角", 0.6f),
+    SMALL("Small", "小", "Slightly rounded: photos keep more of their corners", "轻微圆角，保留更多图片边角", 0.3f),
+    SQUARE("Square", "直角", "No rounding", "无圆角", 0f);
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descEn, descZh)
 }
 
 /**
@@ -103,18 +124,20 @@ enum class CornerRoundness(val label: String, val description: String, val facto
  * `topBarMenuExpandable` / `topBarMenuFull`: the panel's order, a hidden one as "-id".
  * [half]: two in a row share it, like New post / Settings always did.
  */
-enum class TopBarMenuItem(val id: String, val label: String, val icon: ImageVector, val half: Boolean = false) {
-    SEARCH("search", "Search Reddit", SearchIcon),
-    PROFILE("profile", "Your profile", Icons.Outlined.AccountCircle, half = true),
-    NEW_POST("newPost", "New post", Icons.Outlined.PostAdd, half = true),
-    SETTINGS("settings", "Settings", Icons.Outlined.SettingsIcon, half = true),
-    BROWSE_MEDIA("browseMedia", "Browse media", Icons.Outlined.VideoLibrary),
-    LAYOUT("layout", "Layout", Icons.Outlined.ViewAgenda),
-    AUTOPLAY("autoplay", "Autoplay media", Icons.Outlined.PlayCircleOutline),
+enum class TopBarMenuItem(val id: String, private val labelEn: String, private val labelZh: String, val icon: ImageVector, val half: Boolean = false) {
+    SEARCH("search", "Search Reddit", "搜索 Reddit", SearchIcon),
+    PROFILE("profile", "Your profile", "个人资料", Icons.Outlined.AccountCircle, half = true),
+    NEW_POST("newPost", "New post", "发帖", Icons.Outlined.PostAdd, half = true),
+    SETTINGS("settings", "Settings", "设置", Icons.Outlined.SettingsIcon, half = true),
+    BROWSE_MEDIA("browseMedia", "Browse media", "浏览媒体", Icons.Outlined.VideoLibrary),
+    LAYOUT("layout", "Layout", "布局", Icons.Outlined.ViewAgenda),
+    AUTOPLAY("autoplay", "Autoplay media", "自动播放媒体", Icons.Outlined.PlayCircleOutline),
     // Quick switches for two settings people flip often (#370).
-    DARK_MODE("darkMode", "Dark mode", Icons.Rounded.DarkMode),
-    HIDE_READ("hideRead", "Hide read posts", Icons.Rounded.VisibilityOff),
+    DARK_MODE("darkMode", "Dark mode", "深色模式", Icons.Rounded.DarkMode),
+    HIDE_READ("hideRead", "Hide read posts", "隐藏已读帖子", Icons.Rounded.VisibilityOff),
     ;
+
+    val label: String get() = tr(labelEn, labelZh)
 
     companion object {
         /** Each mode's panel as it was before #108. The Full bar has search in the bar itself (#78). */
@@ -158,48 +181,58 @@ enum class ReadDim { OFF, CARD, TEXT }
  * The feeds' floating button, on Home (#62) and in subreddits (#90). Persisted
  * by index (`homeFab`, its key from when it was Home's only), so new ones go at the end.
  */
-enum class HomeFab(val label: String) {
-    OFF("Off"),
-    NEW_POST("New post"),
-    SEARCH("Search"),
-    SCROLL_TOP("Scroll to top"),
-    REFRESH("Refresh"),
-    HIDE_READ("Hide read posts"), // takes the posts you've read off the list on screen (#99)
-    BROWSE_MEDIA("Browse media"), // one tap into Browse media (#465)
+enum class HomeFab(private val labelEn: String, private val labelZh: String) {
+    OFF("Off", "关闭"),
+    NEW_POST("New post", "发帖"),
+    SEARCH("Search", "搜索"),
+    SCROLL_TOP("Scroll to top", "回到顶部"),
+    REFRESH("Refresh", "刷新"),
+    HIDE_READ("Hide read posts", "隐藏已读帖子"), // takes the posts you've read off the list on screen (#99)
+    BROWSE_MEDIA("Browse media", "浏览媒体"); // one tap into Browse media (#465)
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** Which media posts Browse media shows (#468). Persisted by index (`browseMediaKind`). */
-enum class BrowseMediaKind(val label: String) {
-    ALL("All media"),
-    IMAGES("Images"),
-    VIDEOS("Videos & GIFs"),
+enum class BrowseMediaKind(private val labelEn: String, private val labelZh: String) {
+    ALL("All media", "全部媒体"),
+    IMAGES("Images", "图片"),
+    VIDEOS("Videos & GIFs", "视频和 GIF");
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** The floating button in a thread (#90). Persisted by index (`threadFab`), so new ones go at the end. */
-enum class ThreadFab(val label: String) {
-    NEW_COMMENT("New comment"),
-    SCROLL_TOP("Scroll to top"),
-    OFF("Off"),
+enum class ThreadFab(private val labelEn: String, private val labelZh: String) {
+    NEW_COMMENT("New comment", "发表评论"),
+    SCROLL_TOP("Scroll to top", "回到顶部"),
+    OFF("Off", "关闭");
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** Horizontal position of the floating toolbar in a thread. Persisted by index (`threadFabPosition`). */
-enum class ThreadFabPosition(val label: String) {
-    LEFT("Left"),
-    MIDDLE("Middle"),
-    RIGHT("Right"),
+enum class ThreadFabPosition(private val labelEn: String, private val labelZh: String) {
+    LEFT("Left", "左侧"),
+    MIDDLE("Middle", "居中"),
+    RIGHT("Right", "右侧");
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** How posts are laid out in feeds. Persisted by index (`postDisplay`). */
-enum class PostDisplay(val label: String, val icon: ImageVector) {
-    LARGE("Classic", Icons.Outlined.ViewAgenda), // was "Default" (#350): no longer the default; stored by index
-    CARD("Cards", Icons.Rounded.CalendarViewDay),
-    MINI("Mini cards", Icons.AutoMirrored.Rounded.ViewList),
-    CALM("Calm", Icons.Rounded.Spa),
-    CALM_CARDS("Calm cards", Icons.Outlined.Spa),
+enum class PostDisplay(private val labelEn: String, private val labelZh: String, val icon: ImageVector) {
+    LARGE("Classic", "经典", Icons.Outlined.ViewAgenda), // was "Default" (#350): no longer the default; stored by index
+    CARD("Cards", "卡片", Icons.Rounded.CalendarViewDay),
+    MINI("Mini cards", "迷你卡片", Icons.AutoMirrored.Rounded.ViewList),
+    CALM("Calm", "简洁", Icons.Rounded.Spa),
+    CALM_CARDS("Calm cards", "简洁卡片", Icons.Outlined.Spa),
     // #284, after Sync for Reddit: appended, as the setting is stored by index.
-    COMPACT("Compact", Icons.Rounded.TableRows),
-    COMPACT_CARDS("Compact cards", Icons.Outlined.ViewDay),
+    COMPACT("Compact", "紧凑", Icons.Rounded.TableRows),
+    COMPACT_CARDS("Compact cards", "紧凑卡片", Icons.Outlined.ViewDay),
     ;
+
+    val label: String get() = tr(labelEn, labelZh)
 
     /** Both Calm layouts share the Calm post view and the ⋮-sheet read toggle. */
     val isCalm: Boolean get() = this == CALM || this == CALM_CARDS
@@ -212,17 +245,19 @@ enum class PostDisplay(val label: String, val icon: ImageVector) {
 }
 
 /** What a swipe on a post or comment does. Persisted by [key] (Flutter's enum name). */
-enum class SwipeAction(val key: String, val label: String, val icon: ImageVector) {
-    NONE("none", "Nothing", Icons.Rounded.Block),
-    UPVOTE("upvote", "Upvote", Icons.Rounded.ArrowUpward),
-    DOWNVOTE("downvote", "Downvote", Icons.Rounded.ArrowDownward),
-    SAVE("save", "Save", Icons.Rounded.Bookmark),
-    REPLY("reply", "Reply", Icons.AutoMirrored.Rounded.Reply),
-    HIDE("hide", "Hide", Icons.Rounded.VisibilityOff), // posts only
-    DISMISS("dismiss", "Dismiss (Home / For You)", Icons.Rounded.Close), // posts only; local, 24h
-    HIDE_SUB("hideSub", "Hide subreddit 7 days (front page)", Icons.Rounded.DoNotDisturbOn), // posts only; local
-    COLLAPSE("collapse", "Collapse", Icons.Rounded.UnfoldLess), // comments only
-    TRANSLATE("translate", "Translate", Icons.Rounded.Translate); // Translate / Show original (comments #466, posts r/IlayFR)
+enum class SwipeAction(val key: String, private val labelEn: String, private val labelZh: String, val icon: ImageVector) {
+    NONE("none", "Nothing", "无操作", Icons.Rounded.Block),
+    UPVOTE("upvote", "Upvote", "赞同", Icons.Rounded.ArrowUpward),
+    DOWNVOTE("downvote", "Downvote", "反对", Icons.Rounded.ArrowDownward),
+    SAVE("save", "Save", "收藏", Icons.Rounded.Bookmark),
+    REPLY("reply", "Reply", "回复", Icons.AutoMirrored.Rounded.Reply),
+    HIDE("hide", "Hide", "隐藏", Icons.Rounded.VisibilityOff), // posts only
+    DISMISS("dismiss", "Dismiss (Home / For You)", "忽略（首页/为你推荐）", Icons.Rounded.Close), // posts only; local, 24h
+    HIDE_SUB("hideSub", "Hide subreddit 7 days (front page)", "在首页隐藏该社区 7 天", Icons.Rounded.DoNotDisturbOn), // posts only; local
+    COLLAPSE("collapse", "Collapse", "折叠", Icons.Rounded.UnfoldLess), // comments only
+    TRANSLATE("translate", "Translate", "翻译", Icons.Rounded.Translate); // Translate / Show original (comments #466, posts r/IlayFR)
+
+    val label: String get() = tr(labelEn, labelZh)
 
     companion object {
         fun parse(key: String?, fallback: SwipeAction) = entries.firstOrNull { it.key == key } ?: fallback
@@ -230,10 +265,12 @@ enum class SwipeAction(val key: String, val label: String, val icon: ImageVector
 }
 
 /** How comments look (#54): only two layouts, so "same as posts" follows Calm or not. Persisted by index. */
-enum class CommentStyle(val label: String) {
-    SAME("Same as posts"),
-    CARDS("Cards"),
-    CALM("Calm"),
+enum class CommentStyle(private val labelEn: String, private val labelZh: String) {
+    SAME("Same as posts", "同帖子样式"),
+    CARDS("Cards", "卡片"),
+    CALM("Calm", "简洁");
+
+    val label: String get() = tr(labelEn, labelZh)
 }
 
 /** A subreddit's own default sort (#60). Persisted in `subredditSorts` as "name|sort|time". */
@@ -410,6 +447,7 @@ data class Settings(
     val aiUseCustomUrl: Boolean = false, // use a custom API base URL
     val aiBaseUrl: String = "https://api.openai.com", // custom base URL (when enabled)
     val appIcon: String = "violet", // launcher icon colour (AppIcon key)
+    val appLanguage: String = "system", // UI language tag: "system", "en", "zh-CN"
 ) {
     companion object {
         /** Bloom primary — the default accent. */

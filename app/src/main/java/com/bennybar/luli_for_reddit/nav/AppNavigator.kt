@@ -27,6 +27,7 @@ import com.bennybar.luli_for_reddit.core.routeForRedditUrl
 import com.bennybar.luli_for_reddit.core.externalViewIntent
 import com.bennybar.luli_for_reddit.core.resolveShareLink
 import com.bennybar.luli_for_reddit.core.isShareLink
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.media.openPostVideo
 import com.bennybar.luli_for_reddit.model.GalleryImage
 import com.bennybar.luli_for_reddit.model.Post
@@ -214,7 +215,7 @@ class AppNavigator(
                 context.startActivity(externalViewIntent(context, uri))
             }
         } catch (_: ActivityNotFoundException) {
-            showSnackbar("No app can open this link.")
+            showSnackbar(tr("No app can open this link.", "没有可以打开此链接的应用。"))
         }
     }
 
@@ -261,9 +262,9 @@ class AppNavigator(
     fun showActionError(action: String, error: Throwable) {
         val anonymous = app.session.session?.anonymous == true
         showSnackbar(
-            if (anonymous) "Sign in to $action — you're browsing without an account."
-            else if (com.bennybar.luli_for_reddit.feature.home.SuspendedNotice.current.value != null) "Couldn't $action: your account is suspended."
-            else "Couldn't $action: ${friendlyError(error)}",
+            if (anonymous) tr("Sign in to $action — you're browsing without an account.", "登录后即可$action——你当前处于无账户浏览模式。")
+            else if (com.bennybar.luli_for_reddit.feature.home.SuspendedNotice.current.value != null) tr("Couldn't $action: your account is suspended.", "无法$action：你的账户已被封禁。")
+            else tr("Couldn't $action: ${friendlyError(error)}", "无法$action：${friendlyError(error)}"),
         )
     }
 }

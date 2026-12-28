@@ -89,6 +89,7 @@ import coil3.size.Dimension
 import coil3.size.Size
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.settings.TopBarMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.fillMaxSize
@@ -414,7 +415,7 @@ fun FullSearchBar(
     ) {
         if (navigation != null) navigation()
         else if (showBack && LocalSideBar.current != null) SideBarButton()
-        else if (showBack) IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        else if (showBack) IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
         Surface(
             Modifier
                 .weight(1f)
@@ -547,7 +548,7 @@ private fun BarSearchRow(search: BarSearch, collapsing: Boolean, full: Boolean) 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { search.close() }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close search")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Close search", "关闭搜索"))
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (search.query.isEmpty()) Text(search.placeholder, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -564,7 +565,7 @@ private fun BarSearchRow(search: BarSearch, collapsing: Boolean, full: Boolean) 
                 }
                 val trailing = search.trailing
                 if (search.query.isNotEmpty()) {
-                    IconButton(onClick = { search.query = "" }) { Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Clear") }
+                    IconButton(onClick = { search.query = "" }) { Icon(androidx.compose.material.icons.Icons.Rounded.Close, tr("Clear", "清除")) }
                 } else if (trailing == null) {
                     Spacer(Modifier.width(12.dp))
                 }
@@ -590,7 +591,7 @@ private fun BloomTopBarRow(
         val icon: (@Composable () -> Unit)? = when {
             navigation != null -> navigation
             showBack && sideBar -> { { SideBarButton() } }
-            showBack -> { { IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } } }
+            showBack -> { { IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) } } }
             else -> null
         }
         CollapsingTitleBar(collapsing, title, hasNavigation = icon != null, navigation = icon ?: {}, actions = actions)
@@ -611,7 +612,7 @@ private fun BloomTopBarRow(
             // A page the side bar opened (#111): ☰ instead of ←.
             if (navigation != null) navigation()
             else if (showBack && LocalSideBar.current != null) SideBarButton()
-            else if (showBack) IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            else if (showBack) IconButton(onClick = { nav.pop() }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
         },
         actions = actions,
         // 2dp lower than Material's, so its buttons line up with the tabs' own bars

@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.settings.OverlaySheet
 import com.bennybar.luli_for_reddit.model.Post
 import com.bennybar.luli_for_reddit.nav.Route
@@ -48,7 +49,7 @@ fun showTuneSheet(post: Post) {
     val m = app.forYou
     fun toast(msg: String) {
         val nav = app.navigatorOrNull ?: return
-        nav.showSnackbar(msg, actionLabel = "Manage") { nav.push(Route.ManageForYou) }
+        nav.showSnackbar(msg, actionLabel = tr("Manage", "管理")) { nav.push(Route.ManageForYou) }
     }
 
     // The title's 1–2 most distinctive words: rare ones say more than "help".
@@ -69,13 +70,13 @@ fun showTuneSheet(post: Post) {
             val why = metaMap[post.id]?.why
 
             // As every menu (#181, #197): rows in rounded groups, a set preference a tinted pill.
-            MenuLabel("Tune For You")
+            MenuLabel(tr("Tune For You", "调整为你推荐"))
             if (!why.isNullOrEmpty()) {
                 var open by remember { mutableStateOf(false) }
                 val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
                 MenuGroup {
                     item(
-                        "Why am I seeing this?",
+                        tr("Why am I seeing this?", "为什么我会看到这篇帖子？"),
                         Icons.AutoMirrored.Rounded.HelpOutline,
                         trailing = { Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(turn)) },
                     ) { open = !open }
@@ -89,16 +90,16 @@ fun showTuneSheet(post: Post) {
                 }
             }
             MenuGroup {
-                item("More from r/$sub", Icons.Outlined.ThumbUp, selected = subPref > 0) {
+                item(tr("More from r/$sub", "多看 r/$sub"), Icons.Outlined.ThumbUp, selected = subPref > 0) {
                     close {
                         learner.subPreference(post, if (subPref > 0) 0 else 1)
-                        toast(if (subPref > 0) "Cleared" else "We'll show more from r/$sub")
+                        toast(if (subPref > 0) tr("Cleared", "已清除") else tr("We'll show more from r/$sub", "我们将多推荐 r/$sub 的内容"))
                     }
                 }
-                item("Less from r/$sub", Icons.Outlined.ThumbDown, selected = subPref < 0) {
+                item(tr("Less from r/$sub", "少看 r/$sub"), Icons.Outlined.ThumbDown, selected = subPref < 0) {
                     close {
                         learner.subPreference(post, if (subPref < 0) 0 else -1)
-                        toast(if (subPref < 0) "Cleared" else "Less from r/$sub · from the next refresh")
+                        toast(if (subPref < 0) tr("Cleared", "已清除") else tr("Less from r/$sub · from the next refresh", "将少看 r/$sub · 下次刷新生效"))
                     }
                 }
             }
@@ -107,7 +108,7 @@ fun showTuneSheet(post: Post) {
                     item(
                         "“$t”",
                         Icons.Rounded.Tag,
-                        subtitle = "This topic, in any community",
+                        subtitle = tr("This topic, in any community", "所有社区中的此主题"),
                         trailing = {
                             Row {
                                 for ((v, icon) in listOf(1 to Icons.Outlined.ThumbUp, -1 to Icons.Outlined.ThumbDown)) {
@@ -117,8 +118,9 @@ fun showTuneSheet(post: Post) {
                                             close {
                                                 learner.topicPreference(t, if (on) 0 else v)
                                                 toast(
-                                                    if (on) "Cleared"
-                                                    else "We'll show ${if (v > 0) "more" else "less"} about “$t”",
+                                                    if (on) tr("Cleared", "已清除")
+                                                    else if (v > 0) tr("We'll show more about “$t”", "我们将多推荐关于“$t”的内容")
+                                                    else tr("We'll show less about “$t”", "我们将少推荐关于“$t”的内容"),
                                                 )
                                             }
                                         },
@@ -126,7 +128,10 @@ fun showTuneSheet(post: Post) {
                                             contentColor = if (on) cs.primary else cs.onSurfaceVariant,
                                         ),
                                     ) {
-                                        Icon(icon, contentDescription = "${if (v > 0) "More about" else "Less about"} “$t”")
+                                        Icon(
+                                            icon,
+                                            contentDescription = if (v > 0) tr("More about “$t”", "多看“$t”") else tr("Less about “$t”", "少看“$t”"),
+                                        )
                                     }
                                 }
                             }
@@ -136,13 +141,13 @@ fun showTuneSheet(post: Post) {
             }
             MenuGroup {
                 item(
-                    if (muted) "Unmute r/$sub" else "Mute r/$sub in For You",
+                    if (muted) tr("Unmute r/$sub", "取消静音 r/$sub") else tr("Mute r/$sub in For You", "在为你推荐中静音 r/$sub"),
                     if (muted) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                 ) {
                     close {
                         m.muted.toggle(sub)
                         // The list on screen keeps its posts: say when it takes effect.
-                        toast(if (muted) "r/$sub unmuted" else "r/$sub muted · gone from the next refresh")
+                        toast(if (muted) tr("r/$sub unmuted", "已取消静音 r/$sub") else tr("r/$sub muted · gone from the next refresh", "已静音 r/$sub · 下次刷新后不再显示"))
                     }
                 }
             }

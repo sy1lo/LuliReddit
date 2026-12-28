@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.markdown.IconTooltip
 import com.bennybar.luli_for_reddit.ui.Loading
 import kotlinx.coroutines.Dispatchers
@@ -92,12 +93,14 @@ suspend fun readUriBytes(context: Context, uri: Uri): ByteArray = withContext(Di
     }.getOrNull()
     val limit = minOf(150L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 3)
     if (size != null && size > limit) {
-        throw Exception("This file is ${size / (1024 * 1024)} MB; the most Ilay can upload is ${limit / (1024 * 1024)} MB.")
+        val sizeMb = size / (1024 * 1024)
+        val limitMb = limit / (1024 * 1024)
+        throw Exception(tr("This file is $sizeMb MB; the most Ilay can upload is $limitMb MB.", "此文件大小为 $sizeMb MB，Ilay 最多支持上传 $limitMb MB。"))
     }
     try {
-        cr.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception("Couldn't read the file.")
+        cr.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception(tr("Couldn't read the file.", "无法读取该文件。"))
     } catch (_: OutOfMemoryError) {
-        throw Exception("This file is too large to upload.")
+        throw Exception(tr("This file is too large to upload.", "此文件过大，无法上传。"))
     }
 }
 
@@ -183,38 +186,38 @@ fun AttachmentControls(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             leading()
-            IconTooltip("Attach image") {
+            IconTooltip(tr("Attach image", "添加图片")) {
                 val press = rememberPressShape(20.dp)
                 IconButton(onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, interactionSource = press.source, shape = press.shape) {
-                    Icon(Icons.Outlined.Image, contentDescription = "Attach image")
+                    Icon(Icons.Outlined.Image, contentDescription = tr("Attach image", "添加图片"))
                 }
             }
-            IconTooltip("Attach video") {
+            IconTooltip(tr("Attach video", "添加视频")) {
                 val press = rememberPressShape(20.dp)
                 IconButton(onClick = { pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }, interactionSource = press.source, shape = press.shape) {
-                    Icon(Icons.Outlined.Videocam, contentDescription = "Attach video")
+                    Icon(Icons.Outlined.Videocam, contentDescription = tr("Attach video", "添加视频"))
                 }
             }
-            IconTooltip("Paste image") {
+            IconTooltip(tr("Paste image", "粘贴图片")) {
                 val press = rememberPressShape(20.dp)
                 IconButton(interactionSource = press.source, shape = press.shape, onClick = {
                     scope.launch {
                         try {
                             val m = pasteImageAttachment(context)
-                            if (m == null) onError("No image on the clipboard.") else onChanged(m)
+                            if (m == null) onError(tr("No image on the clipboard.", "剪贴板中没有图片。")) else onChanged(m)
                         } catch (e: Exception) {
                             onError((e.message ?: e.toString()).removePrefix("Exception: "))
                         }
                     }
                 }) {
-                    Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste image")
+                    Icon(Icons.Rounded.ContentPaste, contentDescription = tr("Paste image", "粘贴图片"))
                 }
             }
         }
         if (media != null) {
             Text(
-                if (media.isVideo || catboxForImages) "Will be uploaded to catbox.moe and linked (public)."
-                else "Image posts inline (hosted by Reddit; some subs disallow it — falls back to a catbox.moe link).",
+                if (media.isVideo || catboxForImages) tr("Will be uploaded to catbox.moe and linked (public).", "将上传至 catbox.moe 并以公开链接形式插入。")
+                else tr("Image posts inline (hosted by Reddit; some subs disallow it — falls back to a catbox.moe link).", "图片将内嵌显示（由 Reddit 托管；部分社区禁用此功能，届时将回退为 catbox.moe 链接）。"),
                 fontSize = 11.sp,
                 color = cs.onSurfaceVariant,
             )
@@ -239,7 +242,7 @@ fun AttachmentLoading(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
         ) { Loading(Modifier.size(24.dp)) }
         Spacer(Modifier.width(10.dp))
-        Text("Preparing attachment…", color = cs.onSurfaceVariant)
+        Text(tr("Preparing attachment…", "正在准备附件…"), color = cs.onSurfaceVariant)
     }
 }
 
@@ -267,11 +270,11 @@ fun AttachmentPreview(media: MediaAttachment, onRemove: () -> Unit, modifier: Mo
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (media.isVideo) "Video" else "Image", fontWeight = FontWeight.SemiBold)
+            Text(if (media.isVideo) tr("Video", "视频") else tr("Image", "图片"), fontWeight = FontWeight.SemiBold)
             Text(media.sizeLabel, fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
-        IconTooltip("Remove") {
-            IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, contentDescription = "Remove") }
+        IconTooltip(tr("Remove", "移除")) {
+            IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, contentDescription = tr("Remove", "移除")) }
         }
     }
 }

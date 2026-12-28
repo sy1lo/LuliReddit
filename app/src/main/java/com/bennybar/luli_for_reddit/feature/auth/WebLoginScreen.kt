@@ -40,6 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.AuthException
 import com.bennybar.luli_for_reddit.core.RedditConstants
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.clearWebSessionCookies
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import kotlinx.coroutines.CancellationException
@@ -99,7 +100,7 @@ fun WebLoginScreen(clearFirst: Boolean = false) {
                 throw e
             } catch (e: Exception) {
                 val msg = (e.message ?: e.toString()).removePrefix("Exception: ")
-                nav.showSnackbar(if (clearFirst) "Could not add account: $msg" else msg)
+                nav.showSnackbar(if (clearFirst) tr("Could not add account: $msg", "无法添加账号：$msg") else msg)
                 // Only when Reddit answered that these cookies aren't signed in: a timeout
                 // after signing in mustn't throw a good session away.
                 if (clearFirst || e !is AuthException || !msg.startsWith("Reddit login didn't complete")) nav.pop() else {
@@ -149,8 +150,8 @@ fun WebLoginScreen(clearFirst: Boolean = false) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Sign in to Reddit") },
-                navigationIcon = { IconButton(onClick = { nav.pop() }) { Icon(Icons.Rounded.Close, "Close") } },
+                title = { Text(tr("Sign in to Reddit", "登录 Reddit")) },
+                navigationIcon = { IconButton(onClick = { nav.pop() }) { Icon(Icons.Rounded.Close, tr("Close", "关闭")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
@@ -196,7 +197,7 @@ fun WebLoginScreen(clearFirst: Boolean = false) {
                 )
             }
             if (stuck) Text(
-                "Is the page blank? Tap its empty area a few times, and the sign-in form shows up.",
+                tr("Is the page blank? Tap its empty area a few times, and the sign-in form shows up.", "页面一片空白？轻点空白区域几次即可显示登录表单。"),
                 Modifier.align(Alignment.BottomCenter).padding(16.dp)
                     .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(16.dp)).padding(16.dp),
                 color = MaterialTheme.colorScheme.inverseOnSurface,

@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.R
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.L10n
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.LocalFeedSideInset
 import com.bennybar.luli_for_reddit.feature.feed.FloatingChipsSample
 import com.bennybar.luli_for_reddit.feature.feed.PostCard
@@ -61,7 +63,9 @@ import com.bennybar.luli_for_reddit.settings.PostDisplay
 @Composable
 fun AppearancePreview(kind: PreviewKind, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val post = remember { samplePost("android.resource://${context.packageName}/${R.drawable.appearance_preview_photo}") }
+    val isZh = L10n.isZh
+    val post = remember(isZh) { samplePost("android.resource://${context.packageName}/${R.drawable.appearance_preview_photo}") }
+    val comments = remember(isZh) { sampleComments() }
     val display by remember { app.settings.state }.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     val max = LocalConfiguration.current.screenHeightDp.dp * 0.4f
@@ -74,9 +78,9 @@ fun AppearancePreview(kind: PreviewKind, modifier: Modifier = Modifier) {
             .animateContentSize(tween(250))
             .clearAndSetSemantics {
                 contentDescription = when (kind) {
-                    PreviewKind.POST, PreviewKind.LAYOUT -> "Preview of a post with these settings"
-                    PreviewKind.COMMENTS -> "Preview of comments with these settings"
-                    PreviewKind.CHIPS -> "Preview of the floating filter chips"
+                    PreviewKind.POST, PreviewKind.LAYOUT -> tr("Preview of a post with these settings", "使用当前设置的帖子预览")
+                    PreviewKind.COMMENTS -> tr("Preview of comments with these settings", "使用当前设置的评论预览")
+                    PreviewKind.CHIPS -> tr("Preview of the floating filter chips", "悬浮筛选标签预览")
                 }
             }
             // Look, don't touch: no votes, swipes, menus or opening the post.
@@ -102,12 +106,12 @@ fun AppearancePreview(kind: PreviewKind, modifier: Modifier = Modifier) {
             PreviewKind.COMMENTS -> ClipHeight(max, onClipped = { clipped = it }) {
                 // Profile pictures in comments (#395), as the post page passes them: None hides the
                 // circle, and Pictures shows one (the sample's photo; its commenters have none).
-                val pictures = if (display.showsCommentPictures) SAMPLE_COMMENTS.associate { it.author.lowercase() to post.url } else emptyMap()
+                val pictures = if (display.showsCommentPictures) comments.associate { it.author.lowercase() to post.url } else emptyMap()
                 CompositionLocalProvider(
                     LocalAuthorIcons provides pictures,
                     LocalHideAuthorDots provides display.commentAvatarsHidden,
                 ) {
-                    Box(Modifier.padding(bottom = 6.dp)) { SampleCommentThread(SAMPLE_COMMENTS, post.author, display) }
+                    Box(Modifier.padding(bottom = 6.dp)) { SampleCommentThread(comments, post.author, display) }
                 }
             }
             // The floating row over the top of a feed, as it's drawn there.
@@ -152,7 +156,7 @@ private fun ClipHeight(maxHeight: Dp, onClipped: (Boolean) -> Unit, content: @Co
 internal fun samplePost(photo: String) = Post(
     id = "appearance_preview",
     fullname = "t3_appearance_preview",
-    title = "Morning fog over the lake",
+    title = tr("Morning fog over the lake", "晨雾笼罩的湖面"),
     subreddit = "photography",
     subredditPrefixed = "r/photography",
     author = "ilay_preview",
@@ -164,7 +168,7 @@ internal fun samplePost(photo: String) = Post(
     url = photo,
     domain = "i.redd.it",
     type = PostType.IMAGE,
-    selftext = "Shot handheld at sunrise.",
+    selftext = tr("Shot handheld at sunrise.", "日出时手持拍摄。"),
     linkFlairText = "OC",
     linkFlair = UserFlair(listOf(FlairPart("OC"))),
     previewUrl = photo,
@@ -181,13 +185,13 @@ enum class PreviewKind { POST, LAYOUT, COMMENTS, CHIPS }
 private val CHIPS_STAGE = 118.dp
 
 /** A comment and the poster's reply under it, for the comments' preview. */
-private val SAMPLE_COMMENTS = listOf(
+private fun sampleComments() = listOf(
     Comment(
         id = "appearance_preview_c1",
         fullname = "t1_appearance_preview_c1",
         parentId = "t3_appearance_preview",
         author = "early_riser",
-        body = "That light on the water is unreal. What time did you get there?",
+        body = tr("That light on the water is unreal. What time did you get there?", "水面上的光影太美了，你是几点去的？"),
         score = 212,
         // Upvoted, so Vote indicator shows on it (#400).
         likes = true,
@@ -199,7 +203,7 @@ private val SAMPLE_COMMENTS = listOf(
         fullname = "t1_appearance_preview_c2",
         parentId = "t1_appearance_preview_c1",
         author = "ilay_preview",
-        body = "Just before six, the fog lifted twenty minutes later.",
+        body = tr("Just before six, the fog lifted twenty minutes later.", "快六点的时候，二十分钟后雾就散了。"),
         score = 87,
         createdUtc = System.currentTimeMillis() - 60 * 60_000L,
         depth = 1,

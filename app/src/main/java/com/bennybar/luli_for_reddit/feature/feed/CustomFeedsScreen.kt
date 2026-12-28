@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.home.createMulti
 import com.bennybar.luli_for_reddit.model.Multireddit
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
@@ -72,8 +73,8 @@ fun CustomFeedsScreen() {
     Scaffold(
         Modifier.collapsingHeader(header),
         topBar = {
-            BloomTopBar("Custom feeds", collapsing = header, actions = {
-                IconButton(onClick = { scope.launch { createMulti(app.session.username) } }) { Icon(Icons.Rounded.Add, "New feed") }
+            BloomTopBar(tr("Custom feeds", "自定义订阅"), collapsing = header, actions = {
+                IconButton(onClick = { scope.launch { createMulti(app.session.username) } }) { Icon(Icons.Rounded.Add, tr("New feed", "新建订阅")) }
             })
         },
         containerColor = cs.surface,
@@ -81,12 +82,12 @@ fun CustomFeedsScreen() {
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             when (val m = multis) {
                 Async.Loading -> Loading(Modifier.align(Alignment.Center))
-                is Async.Error -> ErrorView("Couldn't load your custom feeds: ${friendlyError(m.error)}", onRetry = { app.feed.loadMultireddits(force = true) })
+                is Async.Error -> ErrorView(tr("Couldn't load your custom feeds: ${friendlyError(m.error)}", "无法加载你的自定义订阅：${friendlyError(m.error)}"), onRetry = { app.feed.loadMultireddits(force = true) })
                 is Async.Data -> if (m.value.isEmpty()) {
                     Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No custom feeds yet. A custom feed mixes the communities you pick into one feed.")
+                        Text(tr("No custom feeds yet. A custom feed mixes the communities you pick into one feed.", "还没有自定义订阅。自定义订阅可以将你选择的社区汇集到一个信息流中。"))
                         Spacer(Modifier.size(12.dp))
-                        Button(onClick = { scope.launch { createMulti(app.session.username) } }) { Text("New feed") }
+                        Button(onClick = { scope.launch { createMulti(app.session.username) } }) { Text(tr("New feed", "新建订阅")) }
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -94,7 +95,12 @@ fun CustomFeedsScreen() {
                             Tile(
                                 title = { Text(multi.displayName.ifEmpty { multi.name }) },
                                 subtitle = {
-                                    Text("${multi.subreddits.size} communities · ${if (multi.visibility == "public") "Public" else "Private"}")
+                                    Text(
+                                        tr(
+                                            "${multi.subreddits.size} communities · ${if (multi.visibility == "public") "Public" else "Private"}",
+                                            "${multi.subreddits.size} 个社区 · ${if (multi.visibility == "public") "公开" else "私密"}",
+                                        ),
+                                    )
                                 },
                                 leading = {
                                     Box(Modifier.size(40.dp).background(cs.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
@@ -103,7 +109,7 @@ fun CustomFeedsScreen() {
                                 },
                                 trailing = {
                                     IconButton(onClick = { nav.push(Route.ManageMultireddit(multi.owner(), multi.name)) }) {
-                                        Icon(Icons.Rounded.Tune, "Manage")
+                                        Icon(Icons.Rounded.Tune, tr("Manage", "管理"))
                                     }
                                 },
                                 onClick = { nav.push(Route.Multireddit(multi.owner(), multi.name)) },
@@ -130,25 +136,25 @@ suspend fun editFeedDialog(title: String, confirm: String, name: String, descrip
             text = {
                 Column {
                     OutlinedTextField(
-                        n, { n = it }, label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                        n, { n = it }, label = { Text(tr("Name", "名称")) }, singleLine = true, shape = RoundedCornerShape(18.dp),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.size(10.dp))
                     OutlinedTextField(
-                        d, { d = it }, label = { Text("Description (optional)") }, minLines = 2, shape = RoundedCornerShape(18.dp),
+                        d, { d = it }, label = { Text(tr("Description (optional)", "简介（可选）")) }, minLines = 2, shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.size(10.dp))
-                    ConnectedChoice(listOf("private" to "Private", "public" to "Public"), v, { v = it })
+                    ConnectedChoice(listOf("private" to tr("Private", "私密"), "public" to tr("Public", "公开")), v, { v = it })
                     Text(
-                        if (v == "public") "Anyone with the link can see it, follow it or copy it." else "Only you can see it.",
+                        if (v == "public") tr("Anyone with the link can see it, follow it or copy it.", "任何拥有链接的人都可以查看、关注或复制。") else tr("Only you can see it.", "仅你可见。"),
                         Modifier.padding(top = 6.dp),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             },
-            dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
             confirmButton = { Button(onClick = { done(FeedEdit(n.trim(), d.trim(), v)) }, enabled = n.isNotBlank()) { Text(confirm) } },
         )
     }

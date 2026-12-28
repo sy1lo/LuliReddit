@@ -1,6 +1,7 @@
 package com.bennybar.luli_for_reddit.feature.feed
 
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.L10n
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ object FeedLog {
     private const val MAX = 500
     private val file get() = File(app.context.filesDir, "feed_log.txt")
     private val time = DateTimeFormatter.ofPattern("MMM d HH:mm:ss")
+    private val zhTime = DateTimeFormatter.ofPattern("M月d日 HH:mm:ss")
     private val _lines = MutableStateFlow<List<String>>(emptyList())
     val lines: StateFlow<List<String>> = _lines
     private var loaded = false
@@ -36,7 +38,7 @@ object FeedLog {
 
     fun add(text: String) {
         load()
-        _lines.update { (listOf("${LocalDateTime.now().format(time)}  $text") + it).take(MAX) }
+        _lines.update { (listOf("${LocalDateTime.now().format(if (L10n.isZh) zhTime else time)}  $text") + it).take(MAX) }
         save()
     }
 

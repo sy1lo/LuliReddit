@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 
 /**
@@ -64,9 +65,9 @@ fun ContentFiltersScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Content filters") },
+                title = { Text(tr("Content filters", "内容过滤")) },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 },
             )
         },
@@ -77,43 +78,56 @@ fun ContentFiltersScreen() {
         ) {
             item("intro") {
                 Text(
-                    "Hide posts that match these. Filters are stored only on this device and apply to every feed.",
+                    tr(
+                        "Hide posts that match these. Filters are stored only on this device and apply to every feed.",
+                        "隐藏符合这些条件的帖子。过滤规则仅保存在本设备，并应用于所有信息流。",
+                    ),
                     fontSize = 12.sp,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
                 )
             }
-            item("keyword") { FilterSection("Title keywords", "e.g. spoiler", "keyword", filters.keywords) }
-            item("domain") { FilterSection("Domains", "e.g. twitter.com", "domain", filters.domains) }
-            item("subreddit") { FilterSection("Subreddits", "e.g. politics", "subreddit", filters.subreddits) }
+            item("keyword") { FilterSection(tr("Title keywords", "标题关键词"), tr("e.g. spoiler", "例如：剧透"), "keyword", filters.keywords) }
+            item("domain") { FilterSection(tr("Domains", "域名"), tr("e.g. twitter.com", "例如：twitter.com"), "domain", filters.domains) }
+            item("subreddit") { FilterSection(tr("Subreddits", "社区"), tr("e.g. politics", "例如：politics"), "subreddit", filters.subreddits) }
             item("subNote") {
                 Text(
-                    "Hidden from the frontpage, For You, Popular and custom feeds. Its own page still shows it.",
+                    tr(
+                        "Hidden from the frontpage, For You, Popular and custom feeds. Its own page still shows it.",
+                        "将在首页、为你推荐、热门和自定义订阅中隐藏。访问该社区自身页面时仍会显示。",
+                    ),
                     fontSize = 12.sp,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp),
                 )
             }
-            item("flair") { FilterSection("Flairs", "e.g. Politics", "flair", filters.flairs) }
+            item("flair") { FilterSection(tr("Flairs", "标签"), tr("e.g. Politics", "例如：政治"), "flair", filters.flairs) }
             // A comment's ⋯ › Hide comments from… (#453): listed here to have them back.
-            item("user") { FilterSection("Users whose comments are hidden", "e.g. spez", "user", filters.users) }
+            item("user") { FilterSection(tr("Users whose comments are hidden", "已隐藏评论的用户"), tr("e.g. spez", "例如：spez"), "user", filters.users) }
             item("gap") { Spacer(Modifier.height(12.dp)) }
             item("nsfw") {
                 SwitchTile(
-                    "Hide NSFW posts", "Remove them from feeds instead of blurring", Icons.Rounded.NoAdultContent,
+                    tr("Hide NSFW posts", "隐藏 NSFW 帖子"),
+                    tr("Remove them from feeds instead of blurring", "直接从信息流中移除，而非模糊处理"),
+                    Icons.Rounded.NoAdultContent,
                     filters.hideNsfw, onChange = store::setHideNsfw,
                 )
             }
             if (filters.hideNsfw) item("nsfwSearch") {
                 SwitchTile(
-                    "Also in search", "Hide NSFW posts and communities from search results too", Icons.Rounded.NoAdultContent,
+                    tr("Also in search", "同时应用于搜索"),
+                    tr("Hide NSFW posts and communities from search results too", "同时在搜索结果中隐藏 NSFW 帖子和社区"),
+                    Icons.Rounded.NoAdultContent,
                     filters.hideNsfwInSearch, onChange = store::setHideNsfwInSearch,
                 )
             }
             if (filters.hideNsfw) item("nsfwCommunities") {
                 SwitchTile(
-                    "Also in communities and custom feeds",
-                    "Hide NSFW posts on a community's or custom feed's own page too. Off: only in Home's feeds",
+                    tr("Also in communities and custom feeds", "同时应用于社区和自定义订阅"),
+                    tr(
+                        "Hide NSFW posts on a community's or custom feed's own page too. Off: only in Home's feeds",
+                        "同时在社区或自定义订阅页面隐藏 NSFW 帖子。关闭时仅影响首页信息流",
+                    ),
                     Icons.Rounded.NoAdultContent, filters.hideNsfwInCommunities, onChange = store::setHideNsfwInCommunities,
                 )
             }
@@ -154,7 +168,7 @@ private fun FilterSection(title: String, hint: String, type: String, values: Lis
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            Button(onClick = ::add) { Text("Add") }
+            Button(onClick = ::add) { Text(tr("Add", "添加")) }
         }
         if (values.isNotEmpty()) {
             FlowRow(
@@ -169,7 +183,7 @@ private fun FilterSection(title: String, hint: String, type: String, values: Lis
                         label = { Text(v) },
                         trailingIcon = {
                             Icon(
-                                Icons.Rounded.Close, "Remove",
+                                Icons.Rounded.Close, tr("Remove", "移除"),
                                 Modifier.size(InputChipDefaults.IconSize).clickable { app.contentFilters.remove(type, v) },
                             )
                         },

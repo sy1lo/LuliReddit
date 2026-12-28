@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.MenuGroup
 import com.bennybar.luli_for_reddit.feature.feed.MenuLabel
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -72,7 +73,7 @@ suspend fun maybeRepairMenuBug() {
             Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { MenuLabel(label) }
                 TextButton(onClick = { if (on.size == items.size) on.clear() else { on.clear(); on.addAll(items) } }) {
-                    Text(if (on.size == items.size) "Select none" else "Select all")
+                    Text(if (on.size == items.size) tr("Select none", "取消全选") else tr("Select all", "全选"))
                 }
             }
             MenuGroup {
@@ -87,15 +88,18 @@ suspend fun maybeRepairMenuBug() {
         ModalBottomSheet(onDismissRequest = { done(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 Text(
-                    "Undo 2.0.152's menu bug",
+                    tr("Undo 2.0.152's menu bug", "撤销 2.0.152 版本的菜单故障操作"),
                     Modifier.padding(horizontal = 20.dp),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "In 2.0.152 opening a menu ran its actions by itself: a post's ⋯ hid the post, hid its community " +
-                        "from your front page and filtered it out, and For You's menu muted it. Pick what to undo. " +
-                        "Filters and mutes you made yourself are listed too, so only the ones you tick are removed.",
+                    tr(
+                        "In 2.0.152 opening a menu ran its actions by itself: a post's ⋯ hid the post, hid its community " +
+                            "from your front page and filtered it out, and For You's menu muted it. Pick what to undo. " +
+                            "Filters and mutes you made yourself are listed too, so only the ones you tick are removed.",
+                        "在 2.0.152 版本中，打开菜单会自动触发其操作：帖子菜单（⋯）会隐藏该帖子、将其社区从首页隐藏并加入过滤，而为你推荐菜单会将其静音。请选择要撤销的项目。你手动添加的过滤和静音也会一并列出，仅会移除你勾选的项。",
+                    ),
                     Modifier.padding(start = 20.dp, top = 6.dp, end = 20.dp, bottom = 12.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant,
@@ -103,22 +107,22 @@ suspend fun maybeRepairMenuBug() {
                 if (posts.isNotEmpty()) {
                     MenuGroup {
                         item(
-                            "Unhide ${posts.size} post${if (posts.size == 1) "" else "s"}",
+                            tr("Unhide ${posts.size} post${if (posts.size == 1) "" else "s"}", "取消隐藏 ${posts.size} 篇帖子"),
                             Icons.Outlined.VisibilityOff,
-                            "Hidden since Dec 7, here and on Reddit",
+                            tr("Hidden since Dec 7, here and on Reddit", "自 12 月 7 日起隐藏（本地和 Reddit 均会恢复）"),
                             trailing = { Checkbox(postsOn[0], onCheckedChange = null) },
                         ) { postsOn[0] = !postsOn[0] }
                     }
                 }
-                Section("Hidden from your front page for 7 days", Icons.Rounded.DoNotDisturbOn, homeSubs, subsOn)
-                Section("Filtered out (Content filters)", Icons.Outlined.FilterAlt, filters, filtersOn)
-                Section("Muted in For You", Icons.AutoMirrored.Rounded.VolumeOff, muted, mutedOn)
+                Section(tr("Hidden from your front page for 7 days", "从首页隐藏 7 天"), Icons.Rounded.DoNotDisturbOn, homeSubs, subsOn)
+                Section(tr("Filtered out (Content filters)", "已过滤（内容过滤）"), Icons.Outlined.FilterAlt, filters, filtersOn)
+                Section(tr("Muted in For You", "已在为你推荐中静音"), Icons.AutoMirrored.Rounded.VolumeOff, muted, mutedOn)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { done(null) }, Modifier.weight(1f)) { Text("Keep as is") }
+                    OutlinedButton(onClick = { done(null) }, Modifier.weight(1f)) { Text(tr("Keep as is", "保持原样")) }
                     Button(
                         onClick = { done(Repair(subsOn.toSet(), if (postsOn[0]) posts else emptySet(), filtersOn.toSet(), mutedOn.toSet())) },
                         Modifier.weight(1f),
-                    ) { Text("Undo selected") }
+                    ) { Text(tr("Undo selected", "撤销所选")) }
                 }
             }
         }
@@ -127,7 +131,7 @@ suspend fun maybeRepairMenuBug() {
     picked.filters.forEach { app.contentFilters.remove("subreddit", it) }
     picked.muted.forEach { if (app.forYou.muted.contains(it)) app.forYou.muted.toggle(it) }
     picked.posts.forEach(app.hiddenPosts::remove)
-    app.navigatorOrNull?.showSnackbar("Undone. Pull to refresh to see the posts.")
+    app.navigatorOrNull?.showSnackbar(tr("Undone. Pull to refresh to see the posts.", "已撤销，下拉刷新即可查看这些帖子。"))
     // Reddit hid them too: unhide there, one at a time (best effort).
     if (picked.posts.isNotEmpty()) app.scope.launch {
         for (id in picked.posts) runCatching { app.repository.setHidden("t3_$id", false) }

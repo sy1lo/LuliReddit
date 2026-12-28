@@ -113,6 +113,7 @@ import coil3.size.Dimension
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.Analytics
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.Redgifs
 import com.bennybar.luli_for_reddit.core.timeAgo
 import com.bennybar.luli_for_reddit.feature.media.EdgeBack
@@ -565,11 +566,11 @@ internal fun FeedMediaBrowser(route: MediaViewer.Feed) {
                 // TalkBack: page with actions rather than a swipe.
                 .semantics {
                     customActions = listOf(
-                        CustomAccessibilityAction("Next post") {
+                        CustomAccessibilityAction(tr("Next post", "下一个帖子")) {
                             scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                             true
                         },
-                        CustomAccessibilityAction("Previous post") {
+                        CustomAccessibilityAction(tr("Previous post", "上一个帖子")) {
                             scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
                             true
                         },
@@ -590,12 +591,12 @@ internal fun FeedMediaBrowser(route: MediaViewer.Feed) {
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                if (media.isEmpty()) "No images or videos here" else "That's all the media here",
+                                if (media.isEmpty()) tr("No images or videos here", "这里没有图片或视频") else tr("That's all the media here", "已显示全部媒体内容"),
                                 color = Color.White.copy(alpha = 0.8f),
                                 fontSize = 16.sp,
                             )
                             Spacer(Modifier.height(16.dp))
-                            FilledTonalButton(onClick = { nav.closeViewer() }) { Text("Close") }
+                            FilledTonalButton(onClick = { nav.closeViewer() }) { Text(tr("Close", "关闭")) }
                         }
                     }
                 }
@@ -628,7 +629,7 @@ internal fun FeedMediaBrowser(route: MediaViewer.Feed) {
                 // All media, only images or only videos & GIFs (#468); kept for next time.
                 Box {
                     var open by remember { mutableStateOf(false) }
-                    com.bennybar.luli_for_reddit.feature.media.RoundBtn(Icons.Rounded.FilterList, "Show: ${kind.label}") { open = true }
+                    com.bennybar.luli_for_reddit.feature.media.RoundBtn(Icons.Rounded.FilterList, tr("Show: ${kind.label}", "显示：${kind.label}")) { open = true }
                     MaterialTheme(colorScheme = black) { DropdownMenu(open, onDismissRequest = { open = false }) {
                         for (k in BrowseMediaKind.entries) {
                             DropdownMenuItem(
@@ -686,7 +687,7 @@ private fun GalleryPage(p: Post, decodeSize: coil3.size.Size, onTap: () -> Unit,
                 .background(Color.Black.copy(alpha = 0.54f), CircleShape)
                 // Room around the count and the dots (#436): it was tight against both.
                 .padding(horizontal = 16.dp, vertical = 7.dp)
-                .semantics { contentDescription = "Image ${pager.currentPage + 1} of ${images.size}" },
+                .semantics { contentDescription = tr("Image ${pager.currentPage + 1} of ${images.size}", "第 ${pager.currentPage + 1} 张图片，共 ${images.size} 张") },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("${pager.currentPage + 1} / ${images.size}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -772,11 +773,11 @@ private fun VideoPage(p: Post, active: Boolean, video: BrowserVideo, decodeWidth
                 Modifier
                     .size(72.dp)
                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                    .clickable(onClickLabel = "Replay", onClick = video::replay),
+                    .clickable(onClickLabel = tr("Replay", "重播"), onClick = video::replay),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Replay, "Replay", Modifier.size(40.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.Replay, tr("Replay", "重播"), Modifier.size(40.dp), tint = Color.White) }
             mine && video.failed -> Text(
-                "This video can't be played in the app",
+                tr("This video can't be played in the app", "此视频无法在应用内播放"),
                 Modifier.background(Color.Black.copy(alpha = 0.6f), CircleShape).padding(horizontal = 16.dp, vertical = 8.dp),
                 color = Color.White,
             )
@@ -786,7 +787,7 @@ private fun VideoPage(p: Post, active: Boolean, video: BrowserVideo, decodeWidth
                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     .clickable { started = true },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.PlayArrow, "Play", Modifier.size(40.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.PlayArrow, tr("Play", "播放"), Modifier.size(40.dp), tint = Color.White) }
             play && !(mine && video.firstFrame) -> Loading(color = Color.White)
         }
     }
@@ -820,7 +821,7 @@ private fun BrowserSeekBar(video: BrowserVideo, rotation: VideoRotation) {
     Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         val pausedNow = video.paused || video.ended
         IconButton(onClick = video::togglePause, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(if (pausedNow) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (pausedNow) "Play" else "Pause")
+            Icon(if (pausedNow) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (pausedNow) tr("Play", "播放") else tr("Pause", "暂停"))
         }
         if (duration > 0L) {
             Text(videoTime(position), color = Color.White, fontSize = 12.sp)
@@ -843,7 +844,7 @@ private fun BrowserSeekBar(video: BrowserVideo, rotation: VideoRotation) {
         if (!video.silent) IconButton(onClick = video::toggleMute, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
             Icon(
                 if (video.muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                if (video.muted) "Unmute" else "Mute",
+                if (video.muted) tr("Unmute", "取消静音") else tr("Mute", "静音"),
             )
         }
         RotateButton(rotation)
@@ -869,7 +870,7 @@ private fun PostOverlay(p: Post, video: BrowserVideo?, rotation: VideoRotation, 
             Text(
                 // With or without r/ and u/, as the setting has it everywhere else (#458).
                 com.bennybar.luli_for_reddit.ui.subredditName(p.subredditPrefixed.ifEmpty { p.subreddit }, settings.subredditPrefix),
-                Modifier.clickable(onClickLabel = "Open subreddit", onClick = actions::openSubreddit),
+                Modifier.clickable(onClickLabel = tr("Open subreddit", "打开社区"), onClick = actions::openSubreddit),
                 color = white,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -877,7 +878,7 @@ private fun PostOverlay(p: Post, video: BrowserVideo?, rotation: VideoRotation, 
             )
             Text(
                 " · ${com.bennybar.luli_for_reddit.ui.userName(p.author, settings.subredditPrefix)}",
-                Modifier.weight(1f, fill = false).clickable(onClickLabel = "Open profile", onClick = actions::openAuthor),
+                Modifier.weight(1f, fill = false).clickable(onClickLabel = tr("Open profile", "打开主页"), onClick = actions::openAuthor),
                 color = white.copy(alpha = 0.8f),
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -895,7 +896,7 @@ private fun PostOverlay(p: Post, video: BrowserVideo?, rotation: VideoRotation, 
             p.title,
             Modifier
                 .padding(end = 8.dp)
-                .clickable(onClickLabel = if (expanded) "Show less" else "Show the whole title") { expanded = !expanded },
+                .clickable(onClickLabel = if (expanded) tr("Show less", "收起") else tr("Show the whole title", "显示完整标题")) { expanded = !expanded },
             color = white,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
@@ -910,9 +911,9 @@ private fun PostOverlay(p: Post, video: BrowserVideo?, rotation: VideoRotation, 
             Row(
                 Modifier
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    .clickable(onClickLabel = "Open comments", onClick = actions::openDetail)
+                    .clickable(onClickLabel = tr("Open comments", "打开评论"), onClick = actions::openDetail)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "${compactNumber(numComments)} comments" },
+                    .semantics(mergeDescendants = true) { contentDescription = tr("${compactNumber(numComments)} comments", "${compactNumber(numComments)} 条评论") },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Outlined.Chat, null, Modifier.size(18.dp), tint = white)
@@ -921,13 +922,13 @@ private fun PostOverlay(p: Post, video: BrowserVideo?, rotation: VideoRotation, 
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = actions::toggleSave, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-                Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (saved) "Unsave" else "Save")
+                Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"))
             }
             IconButton(onClick = actions::share, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-                Icon(Icons.Rounded.Share, "Share")
+                Icon(Icons.Rounded.Share, tr("Share", "分享"))
             }
             IconButton(onClick = actions::more, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-                Icon(Icons.Rounded.MoreVert, "More")
+                Icon(Icons.Rounded.MoreVert, tr("More", "更多"))
             }
         }
     }

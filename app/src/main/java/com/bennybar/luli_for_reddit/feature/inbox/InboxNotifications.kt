@@ -18,6 +18,7 @@ import com.bennybar.luli_for_reddit.IlayActivity
 import com.bennybar.luli_for_reddit.R
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.storage.Prefs
+import com.bennybar.luli_for_reddit.core.tr
 import java.util.concurrent.TimeUnit
 
 /**
@@ -68,8 +69,8 @@ object InboxNotifications {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
-                description = CHANNEL_DESC
+            NotificationChannel(CHANNEL_ID, tr(CHANNEL_NAME, "收件箱回复与私信"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr(CHANNEL_DESC, "Reddit 上的新回复、提及和私信。")
             },
         )
     }
@@ -161,9 +162,9 @@ object InboxNotifications {
 
     /** "15 minutes", "1 hour"… */
     fun intervalLabel(minutes: Int) = when {
-        minutes < 60 -> "$minutes minutes"
-        minutes == 60 -> "1 hour"
-        else -> "${minutes / 60} hours"
+        minutes < 60 -> tr("$minutes minutes", "$minutes 分钟")
+        minutes == 60 -> tr("1 hour", "1 小时")
+        else -> tr("${minutes / 60} hours", "${minutes / 60} 小时")
     }
 
     /** Registers the periodic poll (network required), every [checkMinutes]. */

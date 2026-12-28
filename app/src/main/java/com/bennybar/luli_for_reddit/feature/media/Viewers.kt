@@ -79,6 +79,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.MediaViewer
 import kotlinx.coroutines.launch
@@ -140,7 +141,7 @@ internal fun openExternally(context: Context, url: String) {
     try {
         context.startActivity(com.bennybar.luli_for_reddit.core.externalViewIntent(context, Uri.parse(url)))
     } catch (_: ActivityNotFoundException) {
-        com.bennybar.luli_for_reddit.app.navigatorOrNull?.showSnackbar("No app can open this link.")
+        com.bennybar.luli_for_reddit.app.navigatorOrNull?.showSnackbar(tr("No app can open this link.", "没有可打开此链接的应用。"))
     }
 }
 
@@ -177,7 +178,7 @@ fun Modifier.opensPicture(url: String, name: String): Modifier {
     val at = remember { arrayOfNulls<Rect>(1) }
     return onGloballyPositioned { at[0] = it.boundsInRoot() }
         .clip(CircleShape)
-        .clickable(onClickLabel = "Open picture") { nav.openPicture(url, name, at[0]) }
+        .clickable(onClickLabel = tr("Open picture", "打开图片")) { nav.openPicture(url, name, at[0]) }
 }
 
 /** A white glyph with a soft shadow over the top scrim (always legible over media). */
@@ -231,7 +232,7 @@ internal fun ViewerControls(
         ) {
             if (!enabled) return@Row
             // Back, not ×: it goes back to where it was opened (#287).
-            RoundBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { nav.closeViewer() }
+            RoundBtn(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) { nav.closeViewer() }
             Spacer(Modifier.width(4.dp))
             Text(
                 center ?: title ?: "",
@@ -246,14 +247,14 @@ internal fun ViewerControls(
                 ),
             )
             if (downloadUrl != null) {
-                RoundBtn(Icons.Rounded.Download, "Download") {
+                RoundBtn(Icons.Rounded.Download, tr("Download", "下载")) {
                     scope.launch { saveMediaToGallery(downloadUrl, downloadIsVideo, title) }
                 }
                 Spacer(Modifier.width(4.dp))
             }
             // No "Open in browser" (#416): for a picture it only opened the bare file; the post
             // page has its own. Share is the icon post cards use.
-            if (sourceUrl != null) RoundBtn(Icons.Rounded.Share, "Share") { nav.share(sourceUrl) }
+            if (sourceUrl != null) RoundBtn(Icons.Rounded.Share, tr("Share", "分享")) { nav.share(sourceUrl) }
             actions()
         }
     }
@@ -387,13 +388,13 @@ internal fun GalleryViewer(route: MediaViewer.Gallery, progress: () -> Float = {
                 Box(Modifier.fillMaxSize().then(m).navigationBarsPadding().padding(bottom = 20.dp), contentAlignment = Alignment.BottomCenter) {
                     Row(
                         Modifier.clip(CircleShape).background(Color(0xD9303030))
-                            .clickable(onClickLabel = "Download all images") { scope.launch { saveAllMedia(urls, route.title) } }
+                            .clickable(onClickLabel = tr("Download all images", "下载全部图片")) { scope.launch { saveAllMedia(urls, route.title) } }
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Rounded.Download, null, Modifier.size(20.dp), tint = Color.White)
                         Spacer(Modifier.width(8.dp))
-                        Text("Download all", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Download all", "下载全部"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

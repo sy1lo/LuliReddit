@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.SessionState
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.Suspension
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
@@ -57,10 +58,16 @@ object SuspendedNotice {
     }
 
     fun text(endsAtSeconds: Double?, nowMs: Long): String {
-        if (endsAtSeconds == null) return "This account is permanently suspended. Check your inbox for Reddit's message."
+        if (endsAtSeconds == null) return tr(
+            "This account is permanently suspended. Check your inbox for Reddit's message.",
+            "此账户已被永久封禁。请查看收件箱中 Reddit 发送的消息。",
+        )
         val days = ceil((endsAtSeconds * 1000 - nowMs) / 86_400_000.0).toInt().coerceAtLeast(1)
-        return "This account has $days ${if (days == 1) "day" else "days"} left on its ban. " +
-            "Until then Reddit won't let you vote, post or comment. Check your inbox for Reddit's message."
+        return tr(
+            "This account has $days ${if (days == 1) "day" else "days"} left on its ban. " +
+                "Until then Reddit won't let you vote, post or comment. Check your inbox for Reddit's message.",
+            "此账户距离解封还剩 $days 天。在此期间 Reddit 不允许你投票、发帖或评论。请查看收件箱中 Reddit 发送的消息。",
+        )
     }
 }
 
@@ -87,7 +94,7 @@ fun SuspendedNoticeCard(suspension: Suspension) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Block, null, Modifier.size(20.dp), tint = cs.onErrorContainer)
                 Spacer(Modifier.width(8.dp))
-                Text("Your account is suspended", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onErrorContainer)
+                Text(tr("Your account is suspended", "你的账户已被封禁"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onErrorContainer)
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -97,7 +104,7 @@ fun SuspendedNoticeCard(suspension: Suspension) {
                 color = cs.onErrorContainer,
             )
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { nav.push(Route.Inbox) }) { Text("Open inbox") }
+                TextButton(onClick = { nav.push(Route.Inbox) }) { Text(tr("Open inbox", "打开收件箱")) }
             }
         }
     }

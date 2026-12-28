@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import com.bennybar.luli_for_reddit.R
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.ui.friendlyError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +35,10 @@ class InboxActionReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 if (runCatching { app.secureStore.username() }.getOrNull().orEmpty() != account) {
-                    throw IllegalStateException("Switch to u/$account in Ilay first")
+                    throw IllegalStateException(tr("Switch to u/$account in Ilay first", "请先在 Ilay 中切换到 u/$account"))
                 }
                 if (reply != null) {
-                    if (reply.isEmpty()) throw IllegalStateException("The reply was empty")
+                    if (reply.isEmpty()) throw IllegalStateException(tr("The reply was empty", "回复内容为空"))
                     // A comment reply, or a reply in a private message's conversation: same call.
                     app.repository.sendReply(fullname, reply)
                 }
@@ -46,7 +47,7 @@ class InboxActionReceiver : BroadcastReceiver() {
                 app.scope.launch { app.inbox.markRead(fullname, sent = true) }
                 NotificationManagerCompat.from(context).cancel(id)
             } catch (e: Exception) {
-                failed(context, id, open, if (reply != null) "Couldn't send your reply" else "Couldn't mark it as read", e, reply)
+                failed(context, id, open, if (reply != null) tr("Couldn't send your reply", "无法发送回复") else tr("Couldn't mark it as read", "无法标为已读"), e, reply)
             } finally {
                 done.finish()
             }
@@ -56,7 +57,7 @@ class InboxActionReceiver : BroadcastReceiver() {
     /** Puts the failure where the notification was; tapping it opens the item. */
     private fun failed(context: Context, id: Int, open: Intent?, title: String, e: Exception, reply: String?) {
         val why = e.message?.takeIf { e is IllegalStateException } ?: friendlyError(e)
-        val text = if (reply.isNullOrEmpty()) why else "$why. Your reply: $reply"
+        val text = if (reply.isNullOrEmpty()) why else tr("$why. Your reply: $reply", "$why。你的回复：$reply")
         val b = NotificationCompat.Builder(context, InboxNotifications.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ilay)
             .setContentTitle(title)
@@ -94,7 +95,7 @@ class InboxActionReceiver : BroadcastReceiver() {
                 context, id * 2, intent(context, ACTION_MARK_READ, fullname, account, id),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            return NotificationCompat.Action.Builder(0, "Mark as read", pi)
+            return NotificationCompat.Action.Builder(0, tr("Mark as read", "标为已读"), pi)
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
                 .setShowsUserInterface(false)
                 .build()
@@ -106,8 +107,8 @@ class InboxActionReceiver : BroadcastReceiver() {
                 context, id * 2 + 1, intent(context, ACTION_REPLY, fullname, account, id).putExtra(EXTRA_OPEN, open),
                 PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            return NotificationCompat.Action.Builder(0, "Reply", pi)
-                .addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel("Reply").build())
+            return NotificationCompat.Action.Builder(0, tr("Reply", "回复"), pi)
+                .addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel(tr("Reply", "回复")).build())
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
                 .setAllowGeneratedReplies(false)
                 .setShowsUserInterface(false)

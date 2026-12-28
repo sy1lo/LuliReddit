@@ -111,6 +111,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.bennybar.luli_for_reddit.core.Analytics
 import com.bennybar.luli_for_reddit.core.AppLock
+import com.bennybar.luli_for_reddit.core.L10n
+import com.bennybar.luli_for_reddit.core.tr
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -139,6 +141,7 @@ class IlayActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        L10n.syncFromSystem(this)
         com.bennybar.luli_for_reddit.feature.digest.DigestNotifications.reschedule(this, keep = true)
         com.bennybar.luli_for_reddit.feature.media.Unmetered.watch(applicationContext)
         // Keep the splash up until the stored session is read (one keystore read).
@@ -190,6 +193,11 @@ class IlayActivity : ComponentActivity() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
         if (volumeNavigation(keyCode) != null) true else super.onKeyUp(keyCode, event)
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        L10n.syncFromSystem(this)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -251,7 +259,7 @@ class IlayActivity : ComponentActivity() {
         val uri = (if (shared) redditUrlInText(intent.getStringExtra(Intent.EXTRA_TEXT))?.let(Uri::parse) else intent.data)
         if (uri == null) {
             // Posted: at a cold start the navigator only exists once the first frame is composed.
-            if (shared) window.decorView.post { app.navigatorOrNull?.showSnackbar("No Reddit link in what you shared") }
+            if (shared) window.decorView.post { app.navigatorOrNull?.showSnackbar(tr("No Reddit link in what you shared", "你分享的内容中没有 Reddit 链接")) }
             return
         }
         if (!shared && intent.action != Intent.ACTION_VIEW || !isRedditHost(uri.host)) return
@@ -288,6 +296,7 @@ class IlayActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        L10n.syncFromSystem(this)
         OAuthFlow.onAppResumed()
         // Re-read the keystore to restore auth after background/resume.
         app.session.reload()

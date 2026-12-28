@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.routeForRedditUrl
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.feed.rememberBarSearch
 import com.bennybar.luli_for_reddit.feature.markdown.RedditMarkdown
@@ -75,7 +76,7 @@ fun SummariesScreen() {
     val query by queryState
     // Search lives in the bar: with Expandable a 🔍 that opens a field across it (#247), with
     // the Full bar the tabs' round search bar (#285).
-    val barSearch = rememberBarSearch("Search summaries", queryState)
+    val barSearch = rememberBarSearch(tr("Search summaries", "搜索摘要"), queryState)
     val shown = remember(items, query) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) items
@@ -95,11 +96,11 @@ fun SummariesScreen() {
         topBar = {
             if (selecting) {
                 BloomTopBar(
-                    "${selected.orEmpty().size} selected",
-                    navigation = { IconButton(onClick = { selected = null }) { Icon(Icons.Rounded.Close, "Cancel selection") } },
+                    tr("${selected.orEmpty().size} selected", "已选 ${selected.orEmpty().size} 项"),
+                    navigation = { IconButton(onClick = { selected = null }) { Icon(Icons.Rounded.Close, tr("Cancel selection", "取消选择")) } },
                     actions = {
                         TextButton(onClick = { selected = if (allShown) emptyList() else shown.map { it.postId } }) {
-                            Text(if (allShown) "Select none" else "Select all")
+                            Text(if (allShown) tr("Select none", "取消全选") else tr("Select all", "全选"))
                         }
                         IconButton(
                             onClick = {
@@ -107,9 +108,9 @@ fun SummariesScreen() {
                                 scope.launch {
                                     val n = ids.size
                                     if (confirmDialog(
-                                            if (n == 1) "Delete this summary?" else "Delete $n summaries?",
-                                            "They're removed from this device. The posts stay on Reddit.",
-                                            "Delete",
+                                            if (n == 1) tr("Delete this summary?", "删除这条摘要？") else tr("Delete $n summaries?", "删除这 $n 条摘要？"),
+                                            tr("They're removed from this device. The posts stay on Reddit.", "摘要将从此设备移除，原帖仍保留在 Reddit 上。"),
+                                            tr("Delete", "删除"),
                                         )
                                     ) {
                                         app.summaries.removeAll(ids)
@@ -118,13 +119,13 @@ fun SummariesScreen() {
                                 }
                             },
                             enabled = selected.orEmpty().isNotEmpty(),
-                        ) { Icon(Icons.Rounded.DeleteOutline, "Delete selected") }
+                        ) { Icon(Icons.Rounded.DeleteOutline, tr("Delete selected", "删除所选")) }
                     },
                 )
             } else {
-                BloomTopBar("Summaries", search = barSearch.takeIf { items.size > 3 }, actions = {
+                BloomTopBar(tr("Summaries", "摘要列表"), search = barSearch.takeIf { items.size > 3 }, actions = {
                     if (items.isNotEmpty()) {
-                        IconButton(onClick = { selected = emptyList() }) { Icon(Icons.Rounded.Checklist, "Select") }
+                        IconButton(onClick = { selected = emptyList() }) { Icon(Icons.Rounded.Checklist, tr("Select", "选择")) }
                     }
                 })
             }
@@ -135,12 +136,15 @@ fun SummariesScreen() {
             when {
                 items.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        "No summaries yet. Summarize a thread with the ✦ button in a post and it's kept here.",
+                        tr(
+                            "No summaries yet. Summarize a thread with the ✦ button in a post and it's kept here.",
+                            "暂无摘要。在帖子内点击 ✦ 按钮总结后，结果会保存在这里。",
+                        ),
                         textAlign = TextAlign.Center,
                         color = cs.onSurfaceVariant,
                     )
                 }
-                shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No matches") }
+                shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("No matches", "无匹配结果")) }
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 32.dp),
@@ -186,7 +190,7 @@ private fun SummaryCard(s: SavedSummary, selected: Boolean?, onToggle: () -> Uni
                 Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(14.dp), tint = cs.primary)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "${subredditName(s.subreddit)} · ${s.style} · ${timeAgo(s.createdAt)}",
+                    "${subredditName(s.subreddit)} · ${SummaryPrompts.displayName(s.style)} · ${timeAgo(s.createdAt)}",
                     Modifier.weight(1f),
                     fontSize = 12.sp,
                     color = cs.onSurfaceVariant,
@@ -195,10 +199,10 @@ private fun SummaryCard(s: SavedSummary, selected: Boolean?, onToggle: () -> Uni
                 )
                 if (selected == null) {
                     IconButton(onClick = { copyToClipboard(s.text) }, Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.ContentCopy, "Copy summary", Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ContentCopy, tr("Copy summary", "复制摘要"), Modifier.size(18.dp))
                     }
                     IconButton(onClick = { app.summaries.remove(s.postId) }, Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.DeleteOutline, "Remove", Modifier.size(18.dp))
+                        Icon(Icons.Rounded.DeleteOutline, tr("Remove", "移除"), Modifier.size(18.dp))
                     }
                 }
             }
@@ -219,10 +223,12 @@ private fun SummaryCard(s: SavedSummary, selected: Boolean?, onToggle: () -> Uni
                 selectable = expanded,
             )
             if (selected == null) Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Full summary") }
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) tr("Show less", "收起") else tr("Full summary", "查看全文"))
+                }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = ::open) {
-                    Text("Open post")
+                    Text(tr("Open post", "打开帖子"))
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(16.dp))
                 }

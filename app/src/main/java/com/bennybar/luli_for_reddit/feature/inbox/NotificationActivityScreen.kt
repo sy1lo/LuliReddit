@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.timeAgoPhrase
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.feed.SectionHeader
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
@@ -83,8 +84,8 @@ fun NotificationActivityScreen() {
 
     Scaffold(
         topBar = {
-            BloomTopBar("Notification activity", actions = {
-                if (events.isNotEmpty()) TextButton(onClick = { app.notificationLog.clear() }) { Text("Clear") }
+            BloomTopBar(tr("Notification activity", "通知活动"), actions = {
+                if (events.isNotEmpty()) TextButton(onClick = { app.notificationLog.clear() }) { Text(tr("Clear", "清空")) }
             })
         },
         containerColor = cs.surface,
@@ -101,35 +102,41 @@ fun NotificationActivityScreen() {
                 ) {
                     StatusRow(
                         ok = canNotify,
-                        text = if (canNotify) "Ilay can show notifications" else "Ilay's notifications are turned off",
-                        fix = if (canNotify) null else "Allow" to { context.openNotificationSettings(null) },
+                        text = if (canNotify) tr("Ilay can show notifications", "Ilay 可以显示通知") else tr("Ilay's notifications are turned off", "Ilay 的通知已关闭"),
+                        fix = if (canNotify) null else tr("Allow", "允许") to { context.openNotificationSettings(null) },
                     )
                     StatusRow(
                         ok = settings.notifyInbox && inboxChannel,
                         text = when {
-                            !settings.notifyInbox -> "Inbox notifications are off (Settings → Notifications)"
-                            !inboxChannel -> "The \"Inbox\" notification category is blocked"
-                            else -> "Checks your inbox about every ${InboxNotifications.intervalLabel(settings.inboxCheckMinutes)}"
+                            !settings.notifyInbox -> tr("Inbox notifications are off (Settings → Notifications)", "收件箱通知已关闭（设置 → 通知）")
+                            !inboxChannel -> tr("The \"Inbox\" notification category is blocked", "“收件箱”通知类别已被屏蔽")
+                            else -> {
+                                val interval = InboxNotifications.intervalLabel(settings.inboxCheckMinutes)
+                                tr("Checks your inbox about every $interval", "大约每 $interval 检查一次收件箱")
+                            }
                         },
-                        fix = if (settings.notifyInbox && !inboxChannel) "Open" to { context.openNotificationSettings(InboxNotifications.CHANNEL_ID) } else null,
+                        fix = if (settings.notifyInbox && !inboxChannel) tr("Open", "打开") to { context.openNotificationSettings(InboxNotifications.CHANNEL_ID) } else null,
                     )
                     if (settings.redditAppNotifications) {
                         StatusRow(
                             ok = redditAccess && redditChannel,
                             text = when {
-                                !redditAccess -> "Reddit app notifications need notification access"
-                                !redditChannel -> "The \"Reddit app notifications\" category is blocked"
-                                else -> "Reddit app notifications open in Ilay"
+                                !redditAccess -> tr("Reddit app notifications need notification access", "接管 Reddit 应用通知需要通知使用权")
+                                !redditChannel -> tr("The \"Reddit app notifications\" category is blocked", "“Reddit 应用通知”类别已被屏蔽")
+                                else -> tr("Reddit app notifications open in Ilay", "Reddit 应用通知将在 Ilay 中打开")
                             },
                             fix = when {
-                                !redditAccess -> "Allow" to { context.startActivity(RedditAppNotifications.accessSettingsIntent(context)) }
-                                !redditChannel -> "Open" to { context.openNotificationSettings(RedditAppNotifications.CHANNEL_ID) }
+                                !redditAccess -> tr("Allow", "允许") to { context.startActivity(RedditAppNotifications.accessSettingsIntent(context)) }
+                                !redditChannel -> tr("Open", "打开") to { context.openNotificationSettings(RedditAppNotifications.CHANNEL_ID) }
                                 else -> null
                             },
                         )
                     }
                     Text(
-                        lastCheck?.let { (at, result) -> "Last check ${timeAgoPhrase(at)}: $result" } ?: "No inbox check yet",
+                        lastCheck?.let { (at, result) ->
+                            val ago = timeAgoPhrase(at)
+                            tr("Last check $ago: $result", "上次检查（$ago）：$result")
+                        } ?: tr("No inbox check yet", "尚未检查收件箱"),
                         fontSize = 13.sp,
                         color = cs.onSurfaceVariant,
                     )
@@ -141,9 +148,12 @@ fun NotificationActivityScreen() {
                                     val shown = runCatching { app.inbox.pollInbox(notify = true) }.getOrNull()
                                     nav.showSnackbar(
                                         when {
-                                            shown == null -> "Couldn't check the inbox"
-                                            shown.isEmpty() -> "Checked: ${app.notificationLog.lastCheck.value?.second ?: "nothing new"}"
-                                            else -> "${shown.size} new notification${if (shown.size == 1) "" else "s"}"
+                                            shown == null -> tr("Couldn't check the inbox", "无法检查收件箱")
+                                            shown.isEmpty() -> {
+                                                val res = app.notificationLog.lastCheck.value?.second ?: tr("nothing new", "无新内容")
+                                                tr("Checked: $res", "已检查：$res")
+                                            }
+                                            else -> tr("${shown.size} new notification${if (shown.size == 1) "" else "s"}", "${shown.size} 条新通知")
                                         },
                                     )
                                 } finally {
@@ -155,15 +165,15 @@ fun NotificationActivityScreen() {
                     ) {
                         Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (checking) "Checking…" else "Check now")
+                        Text(if (checking) tr("Checking…", "正在检查…") else tr("Check now", "立即检查"))
                     }
                 }
             }
-            item(key = "h") { SectionHeader("Recent", Modifier.padding(top = 8.dp, bottom = 2.dp)) }
+            item(key = "h") { SectionHeader(tr("Recent", "最近"), Modifier.padding(top = 8.dp, bottom = 2.dp)) }
             if (events.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "Notifications Ilay shows, replaces or can't show will be listed here.",
+                        tr("Notifications Ilay shows, replaces or can't show will be listed here.", "Ilay 显示、替换或无法显示的通知将列在此处。"),
                         Modifier.padding(vertical = 16.dp),
                         color = cs.onSurfaceVariant,
                     )
@@ -215,21 +225,21 @@ private fun EventRow(e: NotificationEvent) {
                 listOfNotNull(
                     e.account.takeIf { it.isNotEmpty() }?.let { "u/$it" },
                     timeAgoPhrase(e.at),
-                    if (e.source == NotificationEvent.SOURCE_REDDIT) "from the Reddit app" else null,
+                    if (e.source == NotificationEvent.SOURCE_REDDIT) tr("from the Reddit app", "来自 Reddit 应用") else null,
                 ).joinToString(" · ") + "\n" + e.outcome.label + (e.how?.let { " · $it" } ?: "") +
-                    (e.redditData?.let { "\nReddit sent: $it" } ?: ""),
+                    (e.redditData?.let { tr("\nReddit sent: $it", "\nReddit 附带数据：$it") } ?: ""),
                 fontSize = 12.sp,
                 color = if (e.outcome.ok) cs.onSurfaceVariant else cs.error,
             )
         }
-        TextButton(onClick = { scope.launch { open(e, nav) } }) { Text("Open") }
+        TextButton(onClick = { scope.launch { open(e, nav) } }) { Text(tr("Open", "打开")) }
     }
 }
 
 /** Opens the event's reply / message; a Reddit-app one is found from its text, like tapping it. */
 private suspend fun open(e: NotificationEvent, nav: com.bennybar.luli_for_reddit.nav.AppNavigator) {
     if (e.account.isNotEmpty() && !e.account.equals(app.session.username, ignoreCase = true)) {
-        nav.showSnackbar("This was for u/${e.account}: switch to that account to open it")
+        nav.showSnackbar(tr("This was for u/${e.account}: switch to that account to open it", "此通知属于 u/${e.account}：请切换至该账号后打开"))
         return
     }
     val route = when {
@@ -238,7 +248,7 @@ private suspend fun open(e: NotificationEvent, nav: com.bennybar.luli_for_reddit
         e.source == NotificationEvent.SOURCE_REDDIT -> runCatching { RedditAppNotifications.resolve(e.title, e.text) }.getOrNull()?.route
         else -> null
     }
-    if (route != null) nav.push(route) else nav.showSnackbar("Couldn't find it: try your Inbox")
+    if (route != null) nav.push(route) else nav.showSnackbar(tr("Couldn't find it: try your Inbox", "未找到对应内容，请前往收件箱查看"))
 }
 
 /** The system screen for Ilay's notifications, or for one [channelId]. */

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.ui.Overlays
 import kotlinx.coroutines.CancellationException
@@ -194,14 +195,14 @@ internal suspend fun saveAllMedia(urls: List<String>, title: String? = null) {
             }
             finished.value = true
             val saved = urls.size - failed
-            val where = if (inFolder == saved && folder != null) folder.name else "your gallery"
+            val where = if (inFolder == saved && folder != null) folder.name else tr("your gallery", "相册")
             nav.showSnackbar(
-                if (failed == 0) "Saved $saved images to $where"
-                else "Saved $saved of ${urls.size} images to $where; $failed couldn't be saved",
+                if (failed == 0) tr("Saved $saved images to $where", "已保存 $saved 张图片到$where")
+                else tr("Saved $saved of ${urls.size} images to $where; $failed couldn't be saved", "已保存 $saved/${urls.size} 张图片到$where，$failed 张保存失败"),
             )
         } catch (e: CancellationException) {
             finished.value = true
-            nav.showSnackbar("Download cancelled after ${index.value} of ${urls.size}")
+            nav.showSnackbar(tr("Download cancelled after ${index.value} of ${urls.size}", "已取消下载（已保存 ${index.value}/${urls.size}）"))
             throw e
         }
     }
@@ -213,7 +214,7 @@ internal suspend fun saveAllMedia(urls: List<String>, title: String? = null) {
                 done(null)
             }
             val i by index.collectAsStateWithLifecycle()
-            SavingDialog(progress, onCancel = { job.cancel() }, verb = "Saving ${i + 1} of ${urls.size}")
+            SavingDialog(progress, onCancel = { job.cancel() }, verb = tr("Saving ${i + 1} of ${urls.size}", "正在保存 ${i + 1}/${urls.size}"))
         }
     }
     job.join()
@@ -239,29 +240,35 @@ internal suspend fun saveMedia(url: String, isVideo: Boolean, title: String? = n
             val inFolder = fetchAndStore(url, isVideo, title, folder, onSoundLost = { soundLost = true }) { got, total -> progress.value = got to total }
             finished.value = true
             // A Reddit video's sound is a separate file: say so when it couldn't be added.
-            val saved = if (soundLost) "Saved without sound" else "Saved"
             nav.showSnackbar(
-                if (inFolder) "$saved to ${folder!!.name}"
-                else if (folder == null) "$saved to your gallery"
-                else "Couldn't open ${folder.name}, so ${saved.lowercase()} to your gallery. Pick the folder again in Settings.",
+                if (inFolder) {
+                    if (soundLost) tr("Saved without sound to ${folder!!.name}", "已保存到 ${folder!!.name}（无音频）")
+                    else tr("Saved to ${folder!!.name}", "已保存到 ${folder!!.name}")
+                } else if (folder == null) {
+                    if (soundLost) tr("Saved without sound to your gallery", "已保存到相册（无音频）")
+                    else tr("Saved to your gallery", "已保存到相册")
+                } else {
+                    if (soundLost) tr("Couldn't open ${folder.name}, so saved without sound to your gallery. Pick the folder again in Settings.", "无法打开 ${folder.name}，已保存到相册（无音频）。请在设置中重新选择文件夹。")
+                    else tr("Couldn't open ${folder.name}, so saved to your gallery. Pick the folder again in Settings.", "无法打开 ${folder.name}，已保存到相册。请在设置中重新选择文件夹。")
+                },
             )
         } catch (e: CancellationException) {
             finished.value = true
-            nav.showSnackbar("Download cancelled")
+            nav.showSnackbar(tr("Download cancelled", "已取消下载"))
             throw e
         } catch (e: IOException) {
             finished.value = true
-            nav.showSnackbar(if (isActive) "Could not save" else "Download cancelled")
+            nav.showSnackbar(if (isActive) tr("Could not save", "保存失败") else tr("Download cancelled", "已取消下载"))
         } catch (e: Exception) {
             finished.value = true
-            nav.showSnackbar("Could not save: ${e.message ?: e}")
+            nav.showSnackbar(tr("Could not save: ${e.message ?: e}", "保存失败：${e.message ?: e}"))
         }
     }
 
     // Cancelled before the download even started: the body never ran, so
     // close the dialog (and report) from here.
     job.invokeOnCompletion { cause ->
-        if (!finished.value && cause is CancellationException) nav.showSnackbar("Download cancelled")
+        if (!finished.value && cause is CancellationException) nav.showSnackbar(tr("Download cancelled", "已取消下载"))
         finished.value = true
     }
     app.scope.launch {
@@ -290,7 +297,7 @@ private fun insertIntoGallery(file: File, name: String, mime: String, isVideo: B
         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Ilay")
         put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
-    val uri = resolver.insert(collection, values) ?: throw IOException("The gallery refused the file")
+    val uri = resolver.insert(collection, values) ?: throw IOException(tr("The gallery refused the file", "相册拒绝保存该文件"))
     try {
         resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
         resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
@@ -304,7 +311,7 @@ private fun mb(bytes: Long) = String.format(Locale.US, "%.1f", bytes / 1048576.0
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SavingDialog(progress: StateFlow<Pair<Long, Long>>, onCancel: () -> Unit, verb: String = "Saving") {
+internal fun SavingDialog(progress: StateFlow<Pair<Long, Long>>, onCancel: () -> Unit, verb: String = tr("Saving", "保存中")) {
     val p by progress.collectAsStateWithLifecycle()
     val (received, total) = p
     AlertDialog(
@@ -326,6 +333,6 @@ internal fun SavingDialog(progress: StateFlow<Pair<Long, Long>>, onCancel: () ->
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(tr("Cancel", "取消")) } },
     )
 }

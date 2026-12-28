@@ -40,6 +40,7 @@ import com.bennybar.luli_for_reddit.model.Flair
 import com.bennybar.luli_for_reddit.model.FlairPart
 import com.bennybar.luli_for_reddit.model.UserFlair
 import com.bennybar.luli_for_reddit.ui.Overlays
+import com.bennybar.luli_for_reddit.core.tr
 
 /** What the post flair picker returned: [flair] null is "No flair"; an editable one carries your text. */
 data class LinkFlairPick(val flair: Flair?)
@@ -69,7 +70,7 @@ suspend fun pickLinkFlair(subreddit: String, flairs: List<Flair>, current: Flair
         ModalBottomSheet(onDismissRequest = { done(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.navigationBarsPadding()) {
                 Text(
-                    "Flair in r/$subreddit",
+                    tr("Flair in r/$subreddit", "r/$subreddit 的标签"),
                     Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -78,7 +79,7 @@ suspend fun pickLinkFlair(subreddit: String, flairs: List<Flair>, current: Flair
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    placeholder = { Text("Search flairs") },
+                    placeholder = { Text(tr("Search flairs", "搜索标签")) },
                     leadingIcon = { Icon(SearchIcon, null) },
                     singleLine = true,
                     shape = BloomFieldShape,
@@ -88,7 +89,7 @@ suspend fun pickLinkFlair(subreddit: String, flairs: List<Flair>, current: Flair
                     if (query.isBlank()) {
                         item(key = "none") {
                             Tile(
-                                title = { Text("No flair") },
+                                title = { Text(tr("No flair", "无标签")) },
                                 trailing = { if (current == null) Icon(Icons.Rounded.CheckCircle, null, tint = cs.primary) },
                                 onClick = { done(LinkFlairPick(null)) },
                             )
@@ -97,14 +98,14 @@ suspend fun pickLinkFlair(subreddit: String, flairs: List<Flair>, current: Flair
                     items(shown, key = { it.id }) { f ->
                         Tile(
                             title = { FlairTemplateChip(f) },
-                            subtitle = if (f.editable) ({ Text("You can change the text") }) else null,
+                            subtitle = if (f.editable) ({ Text(tr("You can change the text", "你可以自定义文本")) }) else null,
                             trailing = { if (f.id == current?.id) Icon(Icons.Rounded.CheckCircle, null, tint = cs.primary) },
                             onClick = { done(LinkFlairPick(f)) },
                         )
                     }
                     if (shown.isEmpty()) {
                         item(key = "empty") {
-                            Text("No flair matches", Modifier.padding(20.dp), color = cs.onSurfaceVariant)
+                            Text(tr("No flair matches", "没有匹配的标签"), Modifier.padding(20.dp), color = cs.onSurfaceVariant)
                         }
                     }
                 }
@@ -114,9 +115,9 @@ suspend fun pickLinkFlair(subreddit: String, flairs: List<Flair>, current: Flair
     val f = picked.flair
     if (f == null || !f.editable) return picked
     val r = textDialog(
-        "Flair text",
+        tr("Flair text", "标签文本"),
         initial = current?.takeIf { it.id == f.id }?.text ?: f.text,
-        note = "Up to $FLAIR_TEXT_LIMIT characters",
+        note = tr("Up to $FLAIR_TEXT_LIMIT characters", "最多 $FLAIR_TEXT_LIMIT 个字符"),
     ) as? TextResult.Save ?: return null
     val text = r.text.trim().take(FLAIR_TEXT_LIMIT).ifEmpty { f.text }
     // The chip shows your words now, not the template's.

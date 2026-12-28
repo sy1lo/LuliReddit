@@ -119,6 +119,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.SessionState
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.Async
 import com.bennybar.luli_for_reddit.feature.feed.LetterAvatar
 import com.bennybar.luli_for_reddit.feature.feed.Tile
@@ -229,7 +230,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                 vm.load(force = true)
             } catch (e: Exception) {
                 joined = joined - sub.name.lowercase()
-                nav.showActionError("join", e)
+                nav.showActionError(tr("join", "加入"), e)
             }
         }
     }
@@ -276,7 +277,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                 throw e
             } catch (e: Exception) {
                 vm.setFavorite(s.name, !next)
-                nav.showActionError(if (next) "favorite" else "unfavorite", e)
+                nav.showActionError(if (next) tr("favorite", "收藏") else tr("unfavorite", "取消收藏"), e)
             }
         }
     }
@@ -332,7 +333,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                             ) {
                                 Icon(Icons.Rounded.LocalFireDepartment, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Popular")
+                                Text(tr("Popular", "热门"))
                             }
                         }
                         @Composable
@@ -347,7 +348,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                             ) {
                                 Icon(if (postsAll) com.bennybar.luli_for_reddit.ui.HomeFilledIcon else Icons.Rounded.Public, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (postsAll) "Frontpage" else "All")
+                                Text(if (postsAll) tr("Frontpage", "首页") else tr("All", "全部"))
                             }
                         }
                         when {
@@ -374,8 +375,8 @@ internal fun ExploreTab(selected: Boolean = true) {
                     item(key = "multis") {
                         Column(Modifier.inSection(first = true, last = true)) {
                             Row(Modifier.padding(start = 16.dp, top = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                SectionHeader("Custom feeds", Modifier.weight(1f))
-                                if (!anonymous) TextButton(onClick = { nav.push(Route.CustomFeeds) }) { Text("See all") }
+                                SectionHeader(tr("Custom feeds", "自定义订阅"), Modifier.weight(1f))
+                                if (!anonymous) TextButton(onClick = { nav.push(Route.CustomFeeds) }) { Text(tr("See all", "查看全部")) }
                             }
                             LazyRow(
                                 Modifier.height(48.dp),
@@ -407,7 +408,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                                         AssistChip(
                                             interactionSource = press.source,
                                             onClick = { scope.launch { createMulti(currentUser()) } },
-                                            label = { Text("New feed") },
+                                            label = { Text(tr("New feed", "新建订阅")) },
                                             leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = cs.onSecondaryContainer) },
                                             shape = press.shape,
                                             border = null,
@@ -429,7 +430,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                     ExploreSection.POPULAR_COMMUNITIES -> {
                         val mine = (subs as? Async.Data)?.value?.mapTo(HashSet()) { it.name.lowercase() }.orEmpty() + joined
                         communityCarousel(
-                            "popularSubs", "Popular communities",
+                            "popularSubs", tr("Popular communities", "热门社区"),
                             popularSubs.filter { it.name.lowercase() !in mine && !(hideNsfw && it.over18) }.take(10),
                             { nav.openSubreddit(it.name) },
                             if (anonymous) null else join,
@@ -445,7 +446,7 @@ internal fun ExploreTab(selected: Boolean = true) {
             if (!expandable) item(key = "title") {
                 Row(Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Explore",
+                        tr("Explore", "发现"),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
@@ -463,7 +464,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("Filter your communities", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        placeholder = { Text(tr("Filter your communities", "筛选你的社区"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { SortMenu(sort) { sort = it } },
                         singleLine = true,
                         shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
@@ -489,7 +490,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                             .toggleable(favOnly, interaction, ripple(), role = Role.Switch) { favOnly = it },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(if (favOnly) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Favorites only", tint = fg)
+                        Icon(if (favOnly) Icons.Rounded.Star else Icons.Rounded.StarBorder, tr("Favorites only", "仅看收藏"), tint = fg)
                     }
                 }
             }
@@ -500,13 +501,16 @@ internal fun ExploreTab(selected: Boolean = true) {
                 is Async.Error -> item(key = "error") {
                     if (anonymous) {
                         SignInPrompt(
-                            "Sign in to see the communities you've joined. You can still search and open any subreddit.",
+                            tr(
+                                "Sign in to see the communities you've joined. You can still search and open any subreddit.",
+                                "登录即可查看你已加入的社区。你仍可搜索并打开任意社区。",
+                            ),
                         )
                     } else {
                         Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Couldn't load your communities.", textAlign = TextAlign.Center)
+                            Text(tr("Couldn't load your communities.", "无法加载你的社区。"), textAlign = TextAlign.Center)
                             Spacer(Modifier.height(12.dp))
-                            Button(onClick = { vm.load() }) { Text("Retry") }
+                            Button(onClick = { vm.load() }) { Text(tr("Retry", "重试")) }
                         }
                     }
                 }
@@ -527,7 +531,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                     // A favorite's picture: a long press offers to take it off Favorites.
                     onUnfavorite = { sub ->
                         scope.launch {
-                            if (confirmDialog("Remove ${subredditName(sub.namePrefixed)} from Favorites?", "It stays in your communities.", "Remove")) toggleFavorite(sub)
+                            if (confirmDialog(tr("Remove ${subredditName(sub.namePrefixed)} from Favorites?", "从收藏中移除 ${subredditName(sub.namePrefixed)}？"), tr("It stays in your communities.", "它会保留在你的社区列表中。"), tr("Remove", "移除"))) toggleFavorite(sub)
                         }
                     },
                     recentAll = recentAll,
@@ -536,7 +540,7 @@ internal fun ExploreTab(selected: Boolean = true) {
                     onRemoveRecent = { sub ->
                         scope.launch {
                             val name = subredditName(sub.namePrefixed)
-                            if (confirmDialog("Remove $name?", "It leaves Recently visited. Opening it again adds it back.", "Remove")) {
+                            if (confirmDialog(tr("Remove $name?", "移除 $name？"), tr("It leaves Recently visited. Opening it again adds it back.", "它会从最近访问中移除。再次打开会重新加入。"), tr("Remove", "移除"))) {
                                 app.recentSubreddits.remove(sub.name)
                             }
                         }
@@ -549,8 +553,8 @@ internal fun ExploreTab(selected: Boolean = true) {
     }
     if (expandable) {
         HidingTopBar(bar, Modifier.statusBarsPadding()) {
-            CollapsingTitleBar(collapsing, "Explore", hasNavigation = sideBar, underStatusBar = false, navigation = { SideBarButton() }) {
-                IconButton(onClick = { nav.push(Route.Search()) }, modifier = searchSource) { Icon(SearchIcon, "Search communities & posts") }
+            CollapsingTitleBar(collapsing, tr("Explore", "发现"), hasNavigation = sideBar, underStatusBar = false, navigation = { SideBarButton() }) {
+                IconButton(onClick = { nav.push(Route.Search()) }, modifier = searchSource) { Icon(SearchIcon, tr("Search communities & posts", "搜索社区和帖子")) }
                 // The side bar always has Settings (#145).
                 if (!sideBar) SettingsButton()
             }
@@ -646,16 +650,16 @@ private fun LazyListScope.subscriptionSections(
         val recentNames = recent.mapTo(HashSet()) { it.name.lowercase() }
         val rest = sorted(working.filter { it.name.lowercase() !in favNames && it.name.lowercase() !in recentNames })
         if (favs.isEmpty() && recent.isEmpty() && rest.isEmpty()) {
-            header("count", "No matches")
-            note("nomatch", "Nothing you've joined or visited lately has that name")
+            header("count", tr("No matches", "无匹配项"))
+            note("nomatch", tr("Nothing you've joined or visited lately has that name", "你加入或最近访问的社区中没有该名称"))
             return
         }
         if (favs.isNotEmpty()) {
-            header("favs", "Favorites")
+            header("favs", tr("Favorites", "收藏"))
             rows("favs", favs)
         }
         if (recent.isNotEmpty()) {
-            header("recent", "Recently visited")
+            header("recent", tr("Recently visited", "最近访问"))
             itemsIndexed(recent, key = { _, it -> "recent_${it.name}" }, contentType = { _, _ -> "sub" }) { i, sub ->
                 Box(Modifier.segment(first = i == 0, last = i == recent.lastIndex)) {
                     SubredditRow(sub, onOpen, if (sub.name.lowercase() in byName) onStar else null)
@@ -663,7 +667,7 @@ private fun LazyListScope.subscriptionSections(
             }
         }
         if (rest.isNotEmpty()) {
-            header("subs", "Subscriptions")
+            header("subs", tr("Subscriptions", "已订阅"))
             rows("all", rest)
         }
         return
@@ -687,8 +691,8 @@ private fun LazyListScope.subscriptionSections(
             // "Clear" empties just this list; post history stays (History has its own clear).
             item(key = "h_recent") {
                 Row(Modifier.padding(start = 28.dp, top = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionHeader("Recently visited", Modifier.weight(1f))
-                    TextButton(onClick = onClearRecent) { Text("Clear") }
+                    SectionHeader(tr("Recently visited", "最近访问"), Modifier.weight(1f))
+                    TextButton(onClick = onClearRecent) { Text(tr("Clear", "清空")) }
                 }
             }
             // No star on ones you aren't subscribed to. Long-press: remove just this one (#123).
@@ -700,18 +704,18 @@ private fun LazyListScope.subscriptionSections(
             }
             if (folds) item(key = "recent_more") {
                 Box(Modifier.animateItem().segment(first = false, last = true).padding(horizontal = 8.dp)) {
-                    TextButton(onClick = onRecentAll, Modifier.fillMaxWidth()) { Text(if (recentAll) "Show less" else "Show all ${recent.size}") }
+                    TextButton(onClick = onRecentAll, Modifier.fillMaxWidth()) { Text(if (recentAll) tr("Show less", "收起") else tr("Show all ${recent.size}", "显示全部 ${recent.size} 个")) }
                 }
             }
         }
         // Communities you engage with in For You but haven't joined (#157), as a carousel (#161)
         // of cards with their banners (#162).
-        ExploreSection.RECOMMENDED -> communityCarousel("recommended", "Recommended for you", recommended, onOpen, onJoin)
+        ExploreSection.RECOMMENDED -> communityCarousel("recommended", tr("Recommended for you", "为你推荐"), recommended, onOpen, onJoin)
         // Your favorites as a row of their pictures (#162); a long press offers to unfavorite.
         ExploreSection.FAVORITES -> if (favs.isNotEmpty()) {
             item(key = "favs", contentType = "favorites") {
                 Column(Modifier.inSection(first = true, last = true)) {
-                    SectionHeader("Favorites", Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 6.dp))
+                    SectionHeader(tr("Favorites", "收藏"), Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 6.dp))
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -722,16 +726,16 @@ private fun LazyListScope.subscriptionSections(
             }
         }
         ExploreSection.FOLLOWING -> if (following.isNotEmpty()) {
-            header("following", "Following")
+            header("following", tr("Following", "正在关注"))
             rows("following", following)
         }
         else -> place(section)
     }
     if (rest.isEmpty() && favs.isEmpty() && following.isEmpty()) {
-        header("subs", "Subscriptions")
-        note("none", "You have no subscriptions yet")
+        header("subs", tr("Subscriptions", "已订阅"))
+        note("none", tr("You have no subscriptions yet", "你还没有订阅任何社区"))
     } else if (rest.isNotEmpty()) {
-        header("subs", if (favs.isEmpty() && following.isEmpty()) "Subscriptions" else "Communities")
+        header("subs", if (favs.isEmpty() && following.isEmpty()) tr("Subscriptions", "已订阅") else tr("Communities", "社区"))
         rows("rest", rest)
     }
 }
@@ -788,11 +792,11 @@ private fun CommunityCard(sub: Subreddit, onOpen: (Subreddit) -> Unit, onJoin: (
             Spacer(Modifier.height(8.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(subredditName(sub.namePrefixed), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${compactNumber(sub.subscribers)} members", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("${compactNumber(sub.subscribers)} members", "${compactNumber(sub.subscribers)} 成员"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (onJoin != null) {
                     Spacer(Modifier.height(10.dp))
                     // M3 Expressive's button shapes: it squares off a little while pressed (#361).
-                    FilledTonalButton(onClick = { onJoin(sub) }, modifier = Modifier.height(40.dp), shapes = ButtonDefaults.shapes()) { Text("Join") }
+                    FilledTonalButton(onClick = { onJoin(sub) }, modifier = Modifier.height(40.dp), shapes = ButtonDefaults.shapes()) { Text(tr("Join", "加入")) }
                 }
             }
         }
@@ -824,9 +828,9 @@ private fun SortMenu(sort: String, onPick: (String) -> Unit) {
     Box {
         // Tinted while a sort other than the default is on.
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.FilterList, "Sort", tint = if (sort == "default") LocalContentColor.current else MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.FilterList, tr("Sort", "排序"), tint = if (sort == "default") LocalContentColor.current else MaterialTheme.colorScheme.primary)
         }
-        PickOneMenu(open, { open = false }, listOf("default" to "Default", "name" to "Name A–Z", "subscribers" to "Most subscribers"), sort, onPick)
+        PickOneMenu(open, { open = false }, listOf("default" to tr("Default", "默认"), "name" to tr("Name A–Z", "名称 A–Z"), "subscribers" to tr("Most subscribers", "最多订阅")), sort, onPick)
     }
 }
 
@@ -836,16 +840,16 @@ internal fun SubredditRow(s: Subreddit, onOpen: (Subreddit) -> Unit, onStar: ((S
     Tile(
         title = { Text(subredditName(s.namePrefixed)) },
         subtitle = {
-            val members = "${compactNumber(s.subscribers)} ${if (s.name.startsWith("u_")) "followers" else "members"}"
+            val members = if (s.name.startsWith("u_")) tr("${compactNumber(s.subscribers)} followers", "${compactNumber(s.subscribers)} 关注者") else tr("${compactNumber(s.subscribers)} members", "${compactNumber(s.subscribers)} 成员")
             // Recently visited: how often you opened it (#92).
-            Text(if (visits == null) members else "$members · $visits ${if (visits == 1) "visit" else "visits"}")
+            Text(if (visits == null) members else tr("$members · $visits ${if (visits == 1) "visit" else "visits"}", "$members · 访问 $visits 次"))
         },
         leading = {
             LetterAvatar(s.name, 40.dp, cs.secondaryContainer, cs.onSecondaryContainer, imageUrl = s.iconUrl)
         },
         trailing = onStar?.let {
             {
-                ToggleIcon(s.userHasFavorited, { _ -> it(s) }, Icons.Rounded.Star, Icons.Rounded.StarBorder, "Favorite")
+                ToggleIcon(s.userHasFavorited, { _ -> it(s) }, Icons.Rounded.Star, Icons.Rounded.StarBorder, tr("Favorite", "收藏"))
             }
         },
         onClick = { onOpen(s) },

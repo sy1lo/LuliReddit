@@ -120,6 +120,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.isTrue
 import com.bennybar.luli_for_reddit.core.net.RedditApiException
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.InlineMedia
 import com.bennybar.luli_for_reddit.data.PostRules
 import com.bennybar.luli_for_reddit.feature.markdown.MarkdownToolbar
@@ -479,13 +480,13 @@ fun SubmitScreen(subreddit: String?) {
             val open = Overlays.show<Boolean> { done ->
                 AlertDialog(
                     onDismissRequest = { done(null) },
-                    title = { Text(if (n.isEmpty()) "You have a draft with no community" else "You have a draft for r/$n") },
-                    text = { Text("Open that draft and drop this post, or replace it with this post?") },
-                    confirmButton = { TextButton(onClick = { done(true) }) { Text("Open that draft") } },
+                    title = { Text(if (n.isEmpty()) tr("You have a draft with no community", "你有一篇未指定社区的草稿") else tr("You have a draft for r/$n", "你在 r/$n 有一篇草稿")) },
+                    text = { Text(tr("Open that draft and drop this post, or replace it with this post?", "要打开该草稿并丢弃当前内容，还是用当前内容替换该草稿？")) },
+                    confirmButton = { TextButton(onClick = { done(true) }) { Text(tr("Open that draft", "打开该草稿")) } },
                     dismissButton = {
                         Row {
-                            TextButton(onClick = { done(null) }) { Text("Cancel") }
-                            TextButton(onClick = { done(false) }) { Text("Replace it", color = cs.error) }
+                            TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) }
+                            TextButton(onClick = { done(false) }) { Text(tr("Replace it", "替换"), color = cs.error) }
                         }
                     },
                 )
@@ -527,7 +528,9 @@ fun SubmitScreen(subreddit: String?) {
         videoInfo = listOfNotNull(videoLength(context, v.uri), size?.let { "${it / (1024 * 1024)} MB" }).joinToString(" · ").ifEmpty { null }
         val limit = minOf(150L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 3)
         if (size != null && size > limit) {
-            val tooBig = PostProblem(PostField.MEDIA, "This video is ${size / (1024 * 1024)} MB; the most Ilay can upload is ${limit / (1024 * 1024)} MB. Pick a shorter one.")
+            val sizeMb = size / (1024 * 1024)
+            val limitMb = limit / (1024 * 1024)
+            val tooBig = PostProblem(PostField.MEDIA, tr("This video is $sizeMb MB; the most Ilay can upload is $limitMb MB. Pick a shorter one.", "此视频大小为 $sizeMb MB，Ilay 最多支持上传 $limitMb MB，请选择更短的视频。"))
             error = tooBig.message
             errorField = tooBig.field
             videoProblem = tooBig
@@ -537,7 +540,7 @@ fun SubmitScreen(subreddit: String?) {
     fun keepPicked(uris: List<Uri>, fallback: String, then: (List<Picked>) -> Unit) {
         if (uris.isEmpty()) return
         scope.launch {
-            busyLabel = "Adding…"
+            busyLabel = tr("Adding…", "正在添加…")
             val kept = uris.mapIndexed { i, u -> ComposeMedia.keep(context, u, if (uris.size > 1) "${fallback.substringBefore('.')}$i.${fallback.substringAfter('.')}" else fallback) }
             busyLabel = null
             then(kept)
@@ -567,7 +570,7 @@ fun SubmitScreen(subreddit: String?) {
                 body = TextFieldValue(e.text, TextRange(e.selStart, e.selEnd))
                 saveDraft()
             } catch (e: Exception) {
-                error = "Couldn't add the file: ${postErrorText(e)}"
+                error = tr("Couldn't add the file: ${postErrorText(e)}", "无法添加文件：${postErrorText(e)}")
                 errorField = PostField.BODY
             } finally {
                 uploadingInline = false
@@ -589,7 +592,7 @@ fun SubmitScreen(subreddit: String?) {
             nav.pop()
             if (id.isNotEmpty()) nav.push(Route.Post(n, id))
         }
-        nav.showSnackbar(note ?: if (id.isEmpty()) "Posted" else "Posted in r/$n")
+        nav.showSnackbar(note ?: if (id.isEmpty()) tr("Posted", "已发布") else tr("Posted in r/$n", "已发布至 r/$n"))
     }
 
     fun submit() {
@@ -597,13 +600,13 @@ fun SubmitScreen(subreddit: String?) {
         error = null
         errorField = null
         if (name.isEmpty()) {
-            error = "Choose a community."
+            error = tr("Choose a community.", "请选择一个社区。")
             errorField = PostField.SUBREDDIT
             return
         }
         val all = postProblems(check, rules.takeIf { rulesFor.equals(name, true) }) + listOfNotNull(videoProblem.takeIf { type == PostType.VIDEO })
         if (all.isNotEmpty()) {
-            error = if (all.size == 1) all[0].message else "Fix these first:\n" + all.joinToString("\n") { "• ${it.message}" }
+            error = if (all.size == 1) all[0].message else tr("Fix these first:", "请先修正以下问题：") + "\n" + all.joinToString("\n") { "• ${it.message}" }
             errorField = all[0].field
             return
         }
@@ -619,7 +622,7 @@ fun SubmitScreen(subreddit: String?) {
         // Before every request: [repo] follows the session, so after an account switch
         // the rest of the post would go out as the other account.
         fun sameAccount() {
-            if (app.session.username != user) throw Exception("You switched accounts, so this wasn't sent")
+            if (app.session.username != user) throw Exception(tr("You switched accounts, so this wasn't sent", "你已切换账号，因此未发送"))
         }
         // On the app scope: leaving the screen mustn't cancel a post Reddit may already have.
         app.scope.launch {
@@ -638,14 +641,14 @@ fun SubmitScreen(subreddit: String?) {
                     }
                     PostType.IMAGES -> if (images.size == 1) {
                         val img = images[0]
-                        busyLabel = "Uploading…"
+                        busyLabel = tr("Uploading…", "正在上传…")
                         sameAccount()
                         val uploaded = repo.uploadImage(readBytes(context, img.uri), img.name, img.mime ?: mimeForImage(img.name))
                         sameAccount()
                         id = repo.submitPost(name, t, "image", text = text, url = uploaded, nsfw = nsfw, spoiler = spoiler, sendReplies = sendReplies, flair = flair)
                     } else {
                         val ids = images.mapIndexed { i, g ->
-                            busyLabel = "Uploading ${i + 1} of ${images.size}…"
+                            busyLabel = tr("Uploading ${i + 1} of ${images.size}…", "正在上传第 ${i + 1}/${images.size} 张…")
                             sameAccount()
                             repo.uploadMediaAsset(readBytes(context, g.uri), g.name, g.mime ?: mimeForImage(g.name)).assetId
                         }
@@ -658,7 +661,7 @@ fun SubmitScreen(subreddit: String?) {
                     }
                     PostType.VIDEO -> {
                         val v = video!!
-                        busyLabel = "Uploading video…"
+                        busyLabel = tr("Uploading video…", "正在上传视频…")
                         val videoBytes = readBytes(context, v.uri)
                         val posterBytes = posterFrame(context, v.uri)
                         sameAccount()
@@ -675,12 +678,12 @@ fun SubmitScreen(subreddit: String?) {
                 busyLabel = null
                 // Reddit answers some posts (images, galleries, videos) before they exist: find it among yours.
                 if (id.isEmpty()) {
-                    busyLabel = "Opening your post…"
+                    busyLabel = tr("Opening your post…", "正在打开你的帖子…")
                     id = repo.findMyNewPost(name, t, started)?.id.orEmpty()
                 }
                 var note: String? = null
                 if (oc && rules?.ocTag == true && id.isNotEmpty() && !(type == PostType.IMAGES && images.size > 1)) {
-                    if (runCatching { repo.setOriginalContent(name, id) }.isFailure) note = "Posted, but Reddit didn't take the OC tag"
+                    if (runCatching { repo.setOriginalContent(name, id) }.isFailure) note = tr("Posted, but Reddit didn't take the OC tag", "已发布，但 Reddit 未接受原创标签")
                 }
                 posted(name, id, user, note)
             } catch (e: Exception) {
@@ -692,7 +695,7 @@ fun SubmitScreen(subreddit: String?) {
                 error = p?.message ?: errorText(e)
                 errorField = p?.field
                 if (left) {
-                    nav.showSnackbar("Your post wasn't sent, and is kept as a draft: ${error.orEmpty()}")
+                    nav.showSnackbar(tr("Your post wasn't sent, and is kept as a draft: ${error.orEmpty()}", "帖子未发送，已保留为草稿：${error.orEmpty()}"))
                 } else if (p?.field == PostField.FLAIR && flairs.isNotEmpty()) {
                     pickLinkFlair(name, flairs, flair)?.let { flair = it.flair; saveDraft() }
                 }
@@ -713,10 +716,10 @@ fun SubmitScreen(subreddit: String?) {
             val ok = Overlays.show<Boolean> { done ->
                 AlertDialog(
                     onDismissRequest = { done(false) },
-                    title = { Text(if (sending) "Still posting" else "Still uploading") },
-                    text = { Text(if (sending) "Your post is still being sent, and will go up if Reddit takes it. Leave anyway?" else "A photo or video is still uploading into the post. Leave anyway?") },
-                    confirmButton = { Button(onClick = { done(true) }) { Text("Leave") } },
-                    dismissButton = { TextButton(onClick = { done(false) }) { Text("Stay") } },
+                    title = { Text(if (sending) tr("Still posting", "仍在发布") else tr("Still uploading", "仍在上传")) },
+                    text = { Text(if (sending) tr("Your post is still being sent, and will go up if Reddit takes it. Leave anyway?", "你的帖子仍在发送中，若 Reddit 接收成功将会发布。确定离开吗？") else tr("A photo or video is still uploading into the post. Leave anyway?", "仍有图片或视频正在上传至帖子。确定离开吗？")) },
+                    confirmButton = { Button(onClick = { done(true) }) { Text(tr("Leave", "离开")) } },
+                    dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Stay", "留下")) } },
                 )
             }
             if (ok == true) nav.pop()
@@ -747,24 +750,24 @@ fun SubmitScreen(subreddit: String?) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(if (preview) "Preview" else "New post")
+                        Text(if (preview) tr("Preview", "预览") else tr("New post", "发帖"))
                         if (hasDraft && !busy && !preview) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.CloudDone, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
                                 Spacer(Modifier.width(4.dp))
-                                Text("Draft saved", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                                Text(tr("Draft saved", "草稿已保存"), fontSize = 12.sp, color = cs.onSurfaceVariant)
                             }
                         }
                     }
                 },
-                navigationIcon = { IconButton(onClick = { if (preview) preview = false else leave() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = { if (preview) preview = false else leave() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) } },
                 actions = {
                     IconButton(onClick = { preview = !preview }) {
-                        Icon(if (preview) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (preview) "Edit" else "Preview")
+                        Icon(if (preview) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (preview) tr("Edit", "编辑") else tr("Preview", "预览"))
                     }
                     val press = rememberPressShape(20.dp)
                     Button(onClick = ::submit, enabled = !busy && !uploadingInline && busyLabel == null, modifier = Modifier.padding(end = 8.dp), colors = sendingButtonColors(busy), interactionSource = press.source, shape = press.shape) {
-                        if (busy) Loading(Modifier.size(24.dp), color = LocalContentColor.current) else Text("Post")
+                        if (busy) Loading(Modifier.size(24.dp), color = LocalContentColor.current) else Text(tr("Post", "发布"))
                     }
                 },
             )
@@ -796,7 +799,7 @@ fun SubmitScreen(subreddit: String?) {
                 value = sr,
                 onValueChange = { communityChanged(it); saveDraft() },
                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) commitCommunity() },
-                label = { Text("Community") },
+                label = { Text(tr("Community", "社区")) },
                 prefix = { Text("r/") },
                 leadingIcon = { Icon(Icons.Rounded.Forum, null) },
                 trailingIcon = {
@@ -807,7 +810,7 @@ fun SubmitScreen(subreddit: String?) {
                                 commitCommunity()
                             }
                         }
-                    }) { Icon(SearchIcon, "Find a community") }
+                    }) { Icon(SearchIcon, tr("Find a community", "查找社区")) }
                 },
                 isError = problemFor(PostField.SUBREDDIT) != null,
                 singleLine = true,
@@ -828,7 +831,7 @@ fun SubmitScreen(subreddit: String?) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Rule, null, Modifier.size(18.dp), tint = cs.onSecondaryContainer)
                             Spacer(Modifier.width(8.dp))
-                            Text("Posting rules of r/$name", Modifier.weight(1f), fontWeight = FontWeight.Medium, color = cs.onSecondaryContainer)
+                            Text(tr("Posting rules of r/$name", "r/$name 的发帖规则"), Modifier.weight(1f), fontWeight = FontWeight.Medium, color = cs.onSecondaryContainer)
                             Icon(if (rulesOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = cs.onSecondaryContainer)
                         }
                         if (rulesOpen) {
@@ -843,7 +846,7 @@ fun SubmitScreen(subreddit: String?) {
                 value = title,
                 onValueChange = { title = it; saveDraft() },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Title") },
+                label = { Text(tr("Title", "标题")) },
                 leadingIcon = { Icon(Icons.Rounded.Title, null) },
                 minLines = 1,
                 maxLines = 4,
@@ -878,10 +881,10 @@ fun SubmitScreen(subreddit: String?) {
                             val f = flair
                             when {
                                 f != null -> FlairTemplateChip(f)
-                                flairsFailed -> Text("Couldn't load the flairs · Tap to try again", color = cs.onSurfaceVariant)
-                                flairs.isEmpty() -> Text("Loading flairs…", color = cs.onSurfaceVariant)
-                                r?.flairRequired == true -> Text("Add flair (required)", color = if (flairProblem != null) cs.onErrorContainer else cs.onSurfaceVariant)
-                                else -> Text("Add flair (${flairs.size})", color = cs.onSurfaceVariant)
+                                flairsFailed -> Text(tr("Couldn't load the flairs · Tap to try again", "无法加载标签 · 点击重试"), color = cs.onSurfaceVariant)
+                                flairs.isEmpty() -> Text(tr("Loading flairs…", "正在加载标签…"), color = cs.onSurfaceVariant)
+                                r?.flairRequired == true -> Text(tr("Add flair (required)", "添加标签（必填）"), color = if (flairProblem != null) cs.onErrorContainer else cs.onSurfaceVariant)
+                                else -> Text(tr("Add flair (${flairs.size})", "添加标签（${flairs.size}）"), color = cs.onSurfaceVariant)
                             }
                         }
                         Icon(Icons.Rounded.ArrowDropDown, null, tint = cs.onSurfaceVariant)
@@ -901,7 +904,7 @@ fun SubmitScreen(subreddit: String?) {
                         value = url,
                         onValueChange = { url = it; saveDraft() },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Link") },
+                        label = { Text(tr("Link", "链接")) },
                         leadingIcon = { Icon(Icons.Rounded.Link, null) },
                         singleLine = true,
                         isError = problemFor(PostField.URL) != null,
@@ -936,7 +939,7 @@ fun SubmitScreen(subreddit: String?) {
                 }
                 PostType.VIDEO -> {
                     PickerBox(
-                        label = video?.let { v -> listOfNotNull(v.name, videoInfo).joinToString(" · ") } ?: "Tap to choose a video",
+                        label = video?.let { v -> listOfNotNull(v.name, videoInfo).joinToString(" · ") } ?: tr("Tap to choose a video", "点击选择视频"),
                         icon = if (video == null) Icons.Rounded.VideoCall else Icons.Rounded.PlayCircle,
                         preview = video?.uri,
                     ) { pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
@@ -954,7 +957,7 @@ fun SubmitScreen(subreddit: String?) {
                     saveDraft()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (type == PostType.TEXT) "Body (Markdown, optional)" else "Text (optional)") },
+                label = { Text(if (type == PostType.TEXT) tr("Body (Markdown, optional)", "正文（Markdown，可选）") else tr("Text (optional)", "正文（可选）")) },
                 minLines = if (type == PostType.TEXT) 6 else 3,
                 isError = problemFor(PostField.BODY) != null,
                 supportingText = problemFor(PostField.BODY)?.let { { Text(it) } },
@@ -972,7 +975,7 @@ fun SubmitScreen(subreddit: String?) {
                     ) {
                         if (uploadingInline) Loading(Modifier.size(18.dp)) else Icon(Icons.Rounded.AddPhotoAlternate, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (uploadingInline) "Uploading…" else "Photo or video")
+                        Text(if (uploadingInline) tr("Uploading…", "正在上传…") else tr("Photo or video", "图片或视频"))
                     }
                     TextButton(onClick = {
                         scope.launch {
@@ -989,7 +992,7 @@ fun SubmitScreen(subreddit: String?) {
                 }
                 if (InlineMedia.contains(body.text)) {
                     Text(
-                        "Each ![img](…) or ![video](…) line is a photo or video you added: it shows in the post. Delete the line to remove it.",
+                        tr("Each ![img](…) or ![video](…) line is a photo or video you added: it shows in the post. Delete the line to remove it.", "每行 ![img](…) 或 ![video](…) 代表你添加的图片或视频，将会显示在帖子中。删除该行即可移除。"),
                         Modifier.padding(horizontal = 4.dp),
                         fontSize = 12.sp,
                         color = cs.onSurfaceVariant,
@@ -998,9 +1001,9 @@ fun SubmitScreen(subreddit: String?) {
             }
             Spacer(Modifier.height(16.dp))
             SwitchRow("NSFW", nsfw) { nsfw = it; saveDraft() }
-            SwitchRow("Spoiler", spoiler) { spoiler = it; saveDraft() }
-            if (r?.ocTag == true) SwitchRow("OC (original content)", oc) { oc = it; saveDraft() }
-            SwitchRow("Send me reply notifications", sendReplies) { sendReplies = it; saveDraft() }
+            SwitchRow(tr("Spoiler", "剧透"), spoiler) { spoiler = it; saveDraft() }
+            if (r?.ocTag == true) SwitchRow(tr("OC (original content)", "原创（OC）"), oc) { oc = it; saveDraft() }
+            SwitchRow(tr("Send me reply notifications", "接收回复通知"), sendReplies) { sendReplies = it; saveDraft() }
         }
     }
 }
@@ -1050,7 +1053,7 @@ private fun PickerBox(label: String, icon: ImageVector, preview: Uri?, onClick: 
 private fun ImageStrip(images: List<Picked>, onAdd: () -> Unit, onEdit: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     if (images.isEmpty()) {
-        PickerBox("Tap to choose pictures: one is an image post, more make a gallery", Icons.Rounded.PhotoLibrary, null, onAdd)
+        PickerBox(tr("Tap to choose pictures: one is an image post, more make a gallery", "点击选择图片：单张为图片帖，多张组成图集"), Icons.Rounded.PhotoLibrary, null, onAdd)
         return
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1071,7 +1074,7 @@ private fun ImageStrip(images: List<Picked>, onAdd: () -> Unit, onEdit: (Int) ->
                 )
                 if (p.caption.isNotBlank() || p.link.isNotBlank()) {
                     Icon(
-                        Icons.Rounded.Edit, "Has a caption",
+                        Icons.Rounded.Edit, tr("Has a caption", "包含说明"),
                         Modifier.align(Alignment.BottomEnd).padding(6.dp).size(20.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(3.dp),
                         tint = Color.White,
                     )
@@ -1086,14 +1089,14 @@ private fun ImageStrip(images: List<Picked>, onAdd: () -> Unit, onEdit: (Int) ->
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.Add, null, tint = cs.onSurfaceVariant)
-                        Text("Add", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(tr("Add", "添加"), fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
                 }
             }
         }
     }
     Text(
-        if (images.size == 1) "One picture: an image post. Add more for a gallery." else "A gallery of ${images.size} pictures · Tap one to caption, move or remove it",
+        if (images.size == 1) tr("One picture: an image post. Add more for a gallery.", "单张图片：将作为图片帖发布。继续添加可组成图集。") else tr("A gallery of ${images.size} pictures · Tap one to caption, move or remove it", "共 ${images.size} 张图片的图集 · 点击图片可添加说明、调整顺序或移除"),
         Modifier.padding(top = 6.dp, start = 4.dp),
         fontSize = 12.sp,
         color = cs.onSurfaceVariant,
@@ -1120,24 +1123,24 @@ private suspend fun editPicked(images: List<Picked>, index: Int): PickedEdit? = 
             if (gallery) {
                 val shape = RoundedCornerShape(18.dp)
                 val colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)
-                TextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text("Caption (optional)") }, singleLine = true, shape = shape, colors = colors)
+                TextField(caption, { caption = it }, Modifier.fillMaxWidth(), label = { Text(tr("Caption (optional)", "说明（可选）")) }, singleLine = true, shape = shape, colors = colors)
                 TextField(
-                    link, { link = it }, Modifier.fillMaxWidth(), label = { Text("Link (optional)") }, singleLine = true, shape = shape, colors = colors,
+                    link, { link = it }, Modifier.fillMaxWidth(), label = { Text(tr("Link (optional)", "链接（可选）")) }, singleLine = true, shape = shape, colors = colors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                 )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (index > 0) OutlinedButton(onClick = { done(PickedEdit.Move(index - 1)) }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Earlier")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Earlier", "前移"))
                 }
                 if (index < images.lastIndex) OutlinedButton(onClick = { done(PickedEdit.Move(index + 1)) }) {
-                    Text("Later"); Spacer(Modifier.width(6.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                    Text(tr("Later", "后移")); Spacer(Modifier.width(6.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
                 }
                 OutlinedButton(onClick = { done(PickedEdit.Remove) }) {
-                    Icon(Icons.Rounded.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Remove")
+                    Icon(Icons.Rounded.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Remove", "移除"))
                 }
             }
-            if (gallery) Button(onClick = ::close, Modifier.align(Alignment.End)) { Text("Done") }
+            if (gallery) Button(onClick = ::close, Modifier.align(Alignment.End)) { Text(tr("Done", "完成")) }
         }
     }
 }
@@ -1161,19 +1164,23 @@ private fun PostPreview(
     val cs = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(28.dp), color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (name.isEmpty()) "No community yet" else subredditName("r/$name"), fontSize = 13.sp, color = cs.onSurfaceVariant)
-            Text(title.trim().ifEmpty { "(No title)" }, style = MaterialTheme.typography.titleLarge)
-            val tags = listOfNotNull("NSFW".takeIf { nsfw }, "Spoiler".takeIf { spoiler }, "OC".takeIf { oc })
+            Text(if (name.isEmpty()) tr("No community yet", "尚未选择社区") else subredditName("r/$name"), fontSize = 13.sp, color = cs.onSurfaceVariant)
+            Text(title.trim().ifEmpty { tr("(No title)", "（无标题）") }, style = MaterialTheme.typography.titleLarge)
+            val tags = listOfNotNull(
+                if (nsfw) "NSFW" to true else null,
+                if (spoiler) tr("Spoiler", "剧透") to false else null,
+                if (oc) tr("OC", "原创") to false else null,
+            )
             if (flair != null || tags.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     flair?.let { FlairTemplateChip(it) }
-                    tags.forEach { t ->
+                    tags.forEach { (t, isNsfw) ->
                         Text(
                             t,
-                            Modifier.background(if (t == "NSFW") cs.errorContainer else cs.secondaryContainer, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                            Modifier.background(if (isNsfw) cs.errorContainer else cs.secondaryContainer, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (t == "NSFW") cs.onErrorContainer else cs.onSecondaryContainer,
+                            color = if (isNsfw) cs.onErrorContainer else cs.onSecondaryContainer,
                         )
                     }
                 }
@@ -1213,7 +1220,7 @@ private fun PostPreview(
                             AsyncImage(local, null, Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.FillWidth)
                             if (file.first == "video") Icon(Icons.Rounded.PlayCircle, null, Modifier.size(48.dp), tint = Color.White)
                         }
-                        else -> RedditMarkdown(if (file.first == "video") "▶ *(video)*" else "🖼 *(${if (file.first == "gif") "GIF" else "photo"})*")
+                        else -> RedditMarkdown(if (file.first == "video") tr("▶ *(video)*", "▶ *（视频）*") else "🖼 *(${if (file.first == "gif") "GIF" else tr("photo", "图片")})*")
                     }
                 }
             }
@@ -1255,7 +1262,7 @@ private suspend fun pickSubreddit(): String? = Overlays.show<String> { done ->
             query,
             { query = it },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            placeholder = { Text("Search communities") },
+            placeholder = { Text(tr("Search communities", "搜索社区")) },
             leadingIcon = { Icon(SearchIcon, null) },
             trailingIcon = { if (searching) Loading(Modifier.size(20.dp)) },
             singleLine = true,
@@ -1271,29 +1278,29 @@ private suspend fun pickSubreddit(): String? = Overlays.show<String> { done ->
         val known = (mine.map { it.name.lowercase() }).toSet()
         LazyColumn(Modifier.navigationBarsPadding().heightIn(max = 560.dp)) {
             if (q.isEmpty() && recent.isNotEmpty()) {
-                item(key = "h_recent") { SheetHeader("Recent") }
+                item(key = "h_recent") { SheetHeader(tr("Recent", "最近")) }
                 items(recent, key = { "r_$it" }) { r ->
                     val s = list.orEmpty().firstOrNull { it.name.equals(r, true) }
                     CommunityRow(s, r) { done(s?.name ?: r) }
                 }
             }
             if (found.isNotEmpty()) {
-                item(key = "h_found") { SheetHeader("Communities") }
+                item(key = "h_found") { SheetHeader(tr("Communities", "社区")) }
                 items(found.filterNot { it.name.lowercase() in known }, key = { "f_${it.name}" }) { s -> CommunityRow(s, s.name) { done(s.name) } }
             }
             when {
                 list == null -> item(key = "loading") { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Loading() } }
-                failed && q.isEmpty() -> item(key = "failed") { Text("Couldn't load your communities. Search for one above.", Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
+                failed && q.isEmpty() -> item(key = "failed") { Text(tr("Couldn't load your communities. Search for one above.", "无法加载你的社区，请在上方搜索。"), Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
                 mine.isNotEmpty() -> {
-                    item(key = "h_mine") { SheetHeader("Your communities") }
+                    item(key = "h_mine") { SheetHeader(tr("Your communities", "你的社区")) }
                     items(mine, key = { "m_${it.name}" }) { s -> CommunityRow(s, s.name) { done(s.name) } }
                 }
-                q.isEmpty() -> item(key = "none") { Text("You haven't joined any communities. Search for one above.", Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
+                q.isEmpty() -> item(key = "none") { Text(tr("You haven't joined any communities. Search for one above.", "你还没有加入任何社区，请在上方搜索。"), Modifier.padding(24.dp), color = cs.onSurfaceVariant) }
             }
             if (q.isNotEmpty() && found.none { it.name.equals(q, true) } && mine.none { it.name.equals(q, true) }) {
                 item(key = "typed") {
                     ListItem(
-                        content = { Text("Use r/$q") },
+                        content = { Text(tr("Use r/$q", "使用 r/$q")) },
                         leadingContent = { Icon(Icons.Rounded.Forum, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable { done(q) },
@@ -1319,7 +1326,7 @@ private fun CommunityRow(s: Subreddit?, name: String, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     ListItem(
         content = { Text(subredditName("r/${s?.name ?: name}")) },
-        supportingContent = s?.subscribers?.takeIf { it > 0 }?.let { n -> { Text("${compactNumber(n)} members", fontSize = 12.sp) } },
+        supportingContent = s?.subscribers?.takeIf { it > 0 }?.let { n -> { Text(tr("${compactNumber(n)} members", "${compactNumber(n)} 名成员"), fontSize = 12.sp) } },
         leadingContent = {
             if (s?.iconUrl != null) {
                 AsyncImage(s.iconUrl, null, Modifier.size(32.dp).clip(CircleShape), contentScale = ContentScale.Crop)

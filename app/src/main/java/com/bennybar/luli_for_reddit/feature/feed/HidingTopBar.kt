@@ -104,6 +104,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.settings.ThemeMode
 import com.bennybar.luli_for_reddit.settings.TopBarMenuItem
 import com.bennybar.luli_for_reddit.ui.switchThumb
@@ -474,17 +475,17 @@ fun PanelThemeChoice(mode: ThemeMode, corners: PanelCorners) {
                 )
             }
             Spacer(Modifier.width(14.dp))
-            Text("Theme", fontSize = 16.sp)
+            Text(tr("Theme", "主题"), fontSize = 16.sp)
         }
         Spacer(Modifier.height(10.dp))
-        val choices = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark")
+        val choices = listOf(ThemeMode.SYSTEM to tr("System", "跟随系统"), ThemeMode.LIGHT to tr("Light", "浅色"), ThemeMode.DARK to tr("Dark", "深色"))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             choices.forEachIndexed { i, (m, label) ->
                 SegmentedButton(
                     selected = m == mode,
                     onClick = { app.settings.setThemeMode(m) },
                     shape = SegmentedButtonDefaults.itemShape(i, choices.size),
-                    modifier = Modifier.semantics { contentDescription = "Theme: $label" },
+                    modifier = Modifier.semantics { contentDescription = tr("Theme: $label", "主题：$label") },
                 ) { Text(label, maxLines = 1) }
             }
         }

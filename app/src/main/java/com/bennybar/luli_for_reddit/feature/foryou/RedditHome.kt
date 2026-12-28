@@ -18,6 +18,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.isTrue
 import com.bennybar.luli_for_reddit.core.int
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.loadWebSessionCookies
 import com.bennybar.luli_for_reddit.model.Listing
 import com.bennybar.luli_for_reddit.model.Post
@@ -46,10 +47,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlin.coroutines.resume
 
 /** The page shows the logged-out site: the website session has expired. */
-class HomeSignedOutException : Exception("Your Reddit website sign-in has expired")
+class HomeSignedOutException : Exception(tr("Your Reddit website sign-in has expired", "你的 Reddit 网页版登录已过期"))
 
 /** The page didn't open (offline, refused) or opened without any posts. */
-class HomeUnavailableException : Exception("Reddit Home didn't open")
+class HomeUnavailableException : Exception(tr("Reddit Home didn't open", "Reddit 主页无法打开"))
 
 /**
  * One post as reddit.com's Home page shows it — enough for a feed card
@@ -733,7 +734,7 @@ class RedditHomeEngine internal constructor(private val c: AppContainer, private
         val started = System.currentTimeMillis()
         try {
             val store = c.secureStore
-            if (store.authMode() != "web") throw IllegalStateException("Reddit Home needs website sign-in")
+            if (store.authMode() != "web") throw IllegalStateException(tr("Reddit Home needs website sign-in", "Reddit 主页需要网页版登录"))
             // With a current token_v2: an expired one fails the first load after a while away.
             val cookie = c.client.freshWebCookie() ?: ""
             val l = loader ?: RedditHomeLoader(c.context).also { loader = it }
@@ -777,7 +778,7 @@ class RedditHomeEngine internal constructor(private val c: AppContainer, private
             prefetchFull = null
             if (page.isEmpty()) {
                 full.cancel()
-                if (firstPage) throw IllegalStateException("No posts found on Reddit Home")
+                if (firstPage) throw IllegalStateException(tr("No posts found on Reddit Home", "在 Reddit 主页未找到帖子"))
                 // One empty batch can just be the page still setting up its "load
                 // more"; only two in a row end the feed.
                 return Listing(emptyList(), after = if (++homeEmpty >= 2) null else "home")

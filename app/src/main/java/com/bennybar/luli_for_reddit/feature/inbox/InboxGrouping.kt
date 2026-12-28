@@ -1,11 +1,20 @@
 package com.bennybar.luli_for_reddit.feature.inbox
 
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.InboxItem
 import java.time.Instant
 import java.time.ZoneId
 
 /** Inbox rows sit under a day (#315): today's, then everything older. */
-internal enum class InboxDay(val label: String) { TODAY("Today"), EARLIER("Earlier") }
+internal enum class InboxDay {
+    TODAY, EARLIER;
+
+    val label: String
+        get() = when (this) {
+            TODAY -> tr("Today", "今天")
+            EARLIER -> tr("Earlier", "更早")
+        }
+}
 
 internal fun inboxDay(createdUtc: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): InboxDay =
     if (Instant.ofEpochMilli(createdUtc).atZone(zone).toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()) InboxDay.TODAY

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.bennybar.luli_for_reddit.core.AppJson
+import com.bennybar.luli_for_reddit.core.tr
 import androidx.compose.material.icons.rounded.NotificationsOff
 import android.text.format.DateFormat
 import android.app.NotificationChannel
@@ -91,20 +92,22 @@ object PostReminders {
     // Read back by InboxModule.handleLaunchIntent.
     const val TARGET = "reminder"
 
-    private class Choice(val label: String, val hours: Long)
+    private class Choice(private val labelEn: String, private val labelZh: String, val hours: Long) {
+        val label: String get() = tr(labelEn, labelZh)
+    }
 
     private val choices = listOf(
-        Choice("In 1 hour", 1),
-        Choice("In 3 hours", 3),
-        Choice("Tomorrow", 24),
-        Choice("In 3 days", 72),
-        Choice("In a week", 24 * 7),
+        Choice("In 1 hour", "1 小时后", 1),
+        Choice("In 3 hours", "3 小时后", 3),
+        Choice("Tomorrow", "明天", 24),
+        Choice("In 3 days", "3 天后", 72),
+        Choice("In a week", "1 周后", 24 * 7),
     )
 
     /** Just saved [post]: a quiet "Remind me" next to "Saved". */
     fun offer(post: Post) {
         val nav = app.navigatorOrNull ?: return
-        nav.showSnackbar("Saved", actionLabel = "Remind me") { app.scope.launch { pick(post) } }
+        nav.showSnackbar(tr("Saved", "已收藏"), actionLabel = tr("Remind me", "提醒我")) { app.scope.launch { pick(post) } }
     }
 
     /** Tapped a post's reminder line: pick a new time, or cancel it. */
@@ -118,7 +121,8 @@ object PostReminders {
             ModalBottomSheet(onDismissRequest = { done(null) }) {
                 Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
                     Text(
-                        if (existing == null) "Remind me about this post" else "Reminder ${whenLabel(app.context, existing)}",
+                        if (existing == null) tr("Remind me about this post", "提醒我查看此帖")
+                        else tr("Reminder ${whenLabel(app.context, existing)}", "提醒时间：${whenLabel(app.context, existing)}"),
                         Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 8.dp),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -132,7 +136,7 @@ object PostReminders {
                     }
                     if (existing != null) {
                         Tile(
-                            title = { Text("Cancel reminder") },
+                            title = { Text(tr("Cancel reminder", "取消提醒")) },
                             leading = { Icon(Icons.Rounded.NotificationsOff, null) },
                             onClick = { done(CancelIt) },
                         )
@@ -142,19 +146,19 @@ object PostReminders {
         } ?: return
         if (picked === CancelIt) {
             cancel(post.id)
-            app.navigatorOrNull?.showSnackbar("Reminder cancelled")
+            app.navigatorOrNull?.showSnackbar(tr("Reminder cancelled", "已取消提醒"))
             return
         }
         val choice = picked as Choice
         // Reminders need notifications allowed.
         if (!app.inbox.requestPermission()) {
-            app.navigatorOrNull?.showSnackbar("Allow Ilay's notifications to get reminders")
+            app.navigatorOrNull?.showSnackbar(tr("Allow Ilay's notifications to get reminders", "请允许 Ilay 发送通知以接收提醒"))
             return
         }
         val at = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(choice.hours)
         schedule(post, at - System.currentTimeMillis())
         store { it + (post.id to at) }
-        app.navigatorOrNull?.showSnackbar("I'll remind you ${whenLabel(app.context, at)}")
+        app.navigatorOrNull?.showSnackbar(tr("I'll remind you ${whenLabel(app.context, at)}", "将在${whenLabel(app.context, at)}提醒你"))
     }
 
     /** "today at 14:30", "tomorrow at 09:00", "Tue at 18:05", "on Oct 25 at 10:00". */
@@ -164,13 +168,16 @@ object PostReminders {
         val today = LocalDate.now(zone)
         val time = DateFormat.getTimeFormat(context).format(Date(at))
         val date = when {
-            at <= System.currentTimeMillis() -> return "any moment now"
-            day == today -> "today"
-            day == today.plusDays(1) -> "tomorrow"
+            at <= System.currentTimeMillis() -> return tr("any moment now", "马上")
+            day == today -> tr("today", "今天")
+            day == today.plusDays(1) -> tr("tomorrow", "明天")
             day.isBefore(today.plusDays(7)) -> day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-            else -> "on " + day.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
+            else -> tr(
+                "on " + day.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())),
+                day.format(DateTimeFormatter.ofPattern("M月d日", Locale.getDefault())),
+            )
         }
-        return "$date at $time"
+        return tr("$date at $time", "$date $time")
     }
 
     private fun schedule(post: Post, delayMillis: Long) {
@@ -205,8 +212,8 @@ object PostReminders {
         context.getSystemService(NotificationManager::class.java)?.let { m ->
             if (m.getNotificationChannel(CHANNEL_ID) == null) {
                 m.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Post reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Posts you asked Ilay to remind you about."
+                    NotificationChannel(CHANNEL_ID, tr("Post reminders", "帖子提醒"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = tr("Posts you asked Ilay to remind you about.", "你让 Ilay 提醒查看的帖子。")
                     },
                 )
             }
@@ -222,7 +229,7 @@ object PostReminders {
         val tap = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ilay)
-            .setContentTitle("Reminder · r/$sub")
+            .setContentTitle(tr("Reminder · r/$sub", "提醒 · r/$sub"))
             .setContentText(title)
             .setStyle(NotificationCompat.BigTextStyle().bigText(title))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

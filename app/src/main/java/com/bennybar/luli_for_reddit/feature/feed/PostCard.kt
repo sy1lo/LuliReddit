@@ -157,6 +157,7 @@ import com.bennybar.luli_for_reddit.core.Analytics
 import com.bennybar.luli_for_reddit.core.compactNumber
 import com.bennybar.luli_for_reddit.core.redditPostRoute
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.foryou.showTuneSheet
 import com.bennybar.luli_for_reddit.feature.media.GalleryCarousel
 import com.bennybar.luli_for_reddit.feature.media.mediaSource
@@ -233,7 +234,7 @@ internal class PostActions(val post: Post, val nav: AppNavigator) {
                     votesToSend.remove(post.id)
                     overrides.setVote(post, sent) // revert
                     learner.vote(post, want, sent)
-                    nav.showActionError("vote", e)
+                    nav.showActionError(tr("vote", "投票"), e)
                     break
                 }
             }
@@ -253,7 +254,7 @@ internal class PostActions(val post: Post, val nav: AppNavigator) {
             } catch (e: Exception) {
                 overrides.setSaved(post, !next)
                 learner.save(post, !next)
-                nav.showActionError(if (next) "save" else "unsave", e)
+                nav.showActionError(if (next) tr("save", "收藏") else tr("unsave", "取消收藏"), e)
             }
         }
     }
@@ -351,7 +352,7 @@ val LocalFrontpage = staticCompositionLocalOf { false }
 private fun dismissPost(post: Post) {
     app.dismissedPosts.add(post.id)
     app.forYou.learner.dismiss(post)
-    app.navigator.showSnackbar("Dismissed for today", actionLabel = "Undo") {
+    app.navigator.showSnackbar(tr("Dismissed for today", "今天已忽略"), actionLabel = tr("Undo", "撤销")) {
         app.dismissedPosts.remove(post.id)
         app.forYou.learner.dismiss(post, undo = true)
     }
@@ -363,7 +364,7 @@ fun hideSubFromHome(post: Post) {
     if (sub.isEmpty()) return
     app.hiddenHomeSubs.add(sub)
     app.forYou.learner.hideSubreddit(post)
-    app.navigator.showSnackbar("r/${post.subreddit} hidden from your front page for 7 days", actionLabel = "Undo") {
+    app.navigator.showSnackbar(tr("r/${post.subreddit} hidden from your front page for 7 days", "已将 r/${post.subreddit} 从首页隐藏 7 天"), actionLabel = tr("Undo", "撤销")) {
         app.hiddenHomeSubs.remove(sub)
         app.forYou.learner.hideSubreddit(post, undo = true)
     }
@@ -375,7 +376,7 @@ fun filterOutSub(post: Post) {
     if (sub.isEmpty()) return
     app.contentFilters.add("subreddit", sub)
     app.forYou.learner.filterOutSubreddit(post)
-    app.navigator.showSnackbar("r/${post.subreddit} filtered out of your feeds", actionLabel = "Undo") {
+    app.navigator.showSnackbar(tr("r/${post.subreddit} filtered out of your feeds", "已将 r/${post.subreddit} 从信息流中屏蔽"), actionLabel = tr("Undo", "撤销")) {
         app.contentFilters.remove("subreddit", sub)
         app.forYou.learner.filterOutSubreddit(post, undo = true)
     }
@@ -413,9 +414,9 @@ internal fun rememberCrosspost(post: Post): Post {
  */
 internal fun redditLinkLabel(p: Post): String? {
     // Not resolved yet (or it couldn't be): still a Reddit post, not an external link.
-    if (p.shareLink) return "Reddit post"
+    if (p.shareLink) return tr("Reddit post", "Reddit 帖子")
     val route = redditPostRoute(p.url) ?: return null
-    return if (p.crosspostParent != null && route.subreddit != "_") "Crossposted from ${subredditName(route.subreddit)}" else "Reddit post"
+    return if (p.crosspostParent != null && route.subreddit != "_") tr("Crossposted from ${subredditName(route.subreddit)}", "转发自 ${subredditName(route.subreddit)}") else tr("Reddit post", "Reddit 帖子")
 }
 
 /** [post] as its card shows it: translated once its ⋯ → Translate, or Auto-translate titles, is done. */
@@ -560,7 +561,7 @@ private fun ReasonRow(reason: String, onTune: () -> Unit) {
         ) {
             Icon(Icons.Rounded.Tune, null, Modifier.size(13.dp), tint = cs.primary)
             Spacer(Modifier.width(4.dp))
-            Text("Tune", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = cs.primary)
+            Text(tr("Tune", "调校"), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = cs.primary)
         }
     }
 }
@@ -698,7 +699,7 @@ private fun cardImg(p: Post, s: Settings): String? {
 fun feedImageUrl(p: Post, s: Settings): String? = cardImg(p, s) ?: p.gallery.firstOrNull()?.url
 
 internal fun blurOf(p: Post, s: Settings) = blursNsfw(p, s) || p.spoiler
-internal fun blurLabel(p: Post, s: Settings) = if (blursNsfw(p, s)) "NSFW" else "Spoiler"
+internal fun blurLabel(p: Post, s: Settings) = if (blursNsfw(p, s)) "NSFW" else tr("Spoiler", "剧透")
 
 /** Full-width media for the "Cards" layout, cover-cropped to [height]. */
 @Composable
@@ -736,7 +737,7 @@ private fun BannerMedia(p: Post, a: PostActions, s: Settings, height: Dp) {
                 .mediaSource(p.id, RoundedCornerShape(corner(16.dp)))
                 .clip(RoundedCornerShape(corner(16.dp)))
                 .background(cs.surfaceContainerHighest)
-                .clickable(onClickLabel = "Open media", onClick = a::openMedia),
+                .clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia),
         ) {
             if (url != null) FeedImage(url, Modifier.fillMaxSize(), standIn = p.previewMedUrl)
             if (p.type == PostType.VIDEO || p.type == PostType.GIF) PlayBadge(Modifier.align(Alignment.Center))
@@ -766,7 +767,7 @@ private fun Thumb(p: Post, a: PostActions, s: Settings, size: Dp) {
             // other layouts (a link opens the link); the rest of the card opens the
             // post (#104). Blurred (NSFW/spoiler) ones keep opening the post, so a
             // tap never shows them uncovered.
-            .then(if (blur) Modifier else Modifier.clickable(onClickLabel = "Open media", onClick = a::openMedia)),
+            .then(if (blur) Modifier else Modifier.clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia)),
         contentAlignment = Alignment.Center,
     ) {
         if (url != null && !blur) {
@@ -808,7 +809,7 @@ private fun Header(p: Post, a: PostActions, s: Settings) = ExactTaps {
                     content = cs.onSecondaryContainer,
                     fontSize = 13.sp,
                     // Pressed as the circle it is, not a square (#463).
-                    modifier = Modifier.clip(CircleShape).clickable(onClickLabel = "open r/${p.subreddit}", onClick = a::openSubreddit),
+                    modifier = Modifier.clip(CircleShape).clickable(onClickLabel = tr("open r/${p.subreddit}", "打开 r/${p.subreddit}"), onClick = a::openSubreddit),
                 )
                 if (s.postAvatars) PosterBadge(p, 13.dp, cs.surfaceContainerLow, Modifier.align(Alignment.BottomEnd).offset(3.dp, 3.dp))
             }
@@ -863,7 +864,7 @@ private fun Modifier.flairSearch(from: Post?, rest: Dp): Modifier {
     val press = rememberPressShape(rest)
     return background(MaterialTheme.colorScheme.secondaryContainer, press.shape)
         .clip(press.shape)
-        .clickable(press.source, ripple(), onClickLabel = "Posts with this flair") {
+        .clickable(press.source, ripple(), onClickLabel = tr("Posts with this flair", "查看此标签的帖子")) {
             from.linkFlair?.let { FlairLooks.byText[text] = it }
             nav.push(Route.Search(from.subreddit, "flair_name:\"$text\"", sort = "new"))
         }
@@ -946,7 +947,7 @@ fun ReminderLine(p: Post) {
     ) {
         Icon(Icons.Rounded.Schedule, null, Modifier.size(14.dp), tint = cs.primary)
         Spacer(Modifier.width(6.dp))
-        Text("Reminder ${PostReminders.whenLabel(context, due)}", fontSize = 12.sp, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr("Reminder ${PostReminders.whenLabel(context, due)}", "提醒：${PostReminders.whenLabel(context, due)}"), fontSize = 12.sp, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -960,7 +961,7 @@ private fun CrosspostLine(p: Post) {
     Row(
         Modifier
             .clip(CircleShape)
-            .clickable(enabled = p.crosspostId != null, onClickLabel = "Open the original post") {
+            .clickable(enabled = p.crosspostId != null, onClickLabel = tr("Open the original post", "打开原帖")) {
                 nav.push(Route.Post(from, p.crosspostId!!))
             }
             .padding(vertical = 2.dp),
@@ -968,7 +969,7 @@ private fun CrosspostLine(p: Post) {
     ) {
         Icon(Icons.Rounded.Repeat, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
         Spacer(Modifier.width(6.dp))
-        Text("Crossposted from ${subredditName(from)}", fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr("Crossposted from ${subredditName(from)}", "转发自 ${subredditName(from)}"), fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1017,14 +1018,14 @@ fun PollOptions(p: Post) {
         }
         val webSignIn = rememberWebSignIn()
         when {
-            p.pollChoice != null -> Text("You voted · ${compactNumber(total)} votes", fontSize = 12.sp, color = cs.onSurfaceVariant)
-            p.pollVotes.isNotEmpty() -> Text("${compactNumber(total)} votes", fontSize = 12.sp, color = cs.onSurfaceVariant)
+            p.pollChoice != null -> Text(tr("You voted · ${compactNumber(total)} votes", "已投票 · ${compactNumber(total)} 票"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            p.pollVotes.isNotEmpty() -> Text(tr("${compactNumber(total)} votes", "${compactNumber(total)} 票"), fontSize = 12.sp, color = cs.onSurfaceVariant)
             webSignIn -> TextButton(onClick = {
                 app.post.pollVoteOpened = p.id
-                nav.push(Route.RedditWeb("https://www.reddit.com${p.permalink}", "Vote in poll"))
-            }) { Text("Vote on Reddit") }
+                nav.push(Route.RedditWeb("https://www.reddit.com${p.permalink}", tr("Vote in poll", "参与投票")))
+            }) { Text(tr("Vote on Reddit", "在 Reddit 投票")) }
             // Reddit's API can't vote in polls: its site can (#222).
-            else -> TextButton(onClick = { nav.openInBrowser("https://www.reddit.com${p.permalink}") }) { Text("Vote on reddit.com") }
+            else -> TextButton(onClick = { nav.openInBrowser("https://www.reddit.com${p.permalink}") }) { Text(tr("Vote on reddit.com", "在 reddit.com 投票")) }
         }
     }
 }
@@ -1078,7 +1079,7 @@ private fun MediaPreview(p: Post, a: PostActions, s: Settings, radius: Dp = 16.d
             .mediaSource(p.id, RoundedCornerShape(corner(radius)))
             .clip(RoundedCornerShape(corner(radius)))
             .background(cs.surfaceContainerHighest)
-            .clickable(onClickLabel = "Open media", onClick = a::openMedia),
+            .clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia),
     ) {
         if (url != null) FeedImage(url, Modifier.fillMaxSize(), brokenIcon = true, standIn = p.previewMedUrl)
         if (p.type == PostType.VIDEO) PlayBadge(Modifier.align(Alignment.Center))
@@ -1125,14 +1126,14 @@ private fun FeedImage(url: String, modifier: Modifier, brokenIcon: Boolean = fal
 @Composable
 private fun LinkPreview(p: Post, a: PostActions) {
     val cs = MaterialTheme.colorScheme
-    val inApp = remember(p.url) { redditLinkLabel(p) }
+    val inApp = redditLinkLabel(p)
     Row(
         Modifier
             .padding(bottom = 4.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(corner(16.dp)))
             .background(cs.surfaceContainerHighest)
-            .clickable(onClickLabel = "Open media", onClick = a::openMedia),
+            .clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (p.thumbnailUrl != null) {
@@ -1171,17 +1172,17 @@ private fun ActionsRow(p: Post, a: PostActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         VotePill(score, likes, onUp = { a.vote(1) }, onDown = { a.vote(-1) })
         Spacer(Modifier.width(8.dp))
-        CountChip(Icons.Outlined.Chat, compactNumber(numComments), onClick = a::openDetail, description = "Comments")
+        CountChip(Icons.Outlined.Chat, compactNumber(numComments), onClick = a::openDetail, description = tr("Comments", "评论"))
         Spacer(Modifier.weight(1f))
         ReadToggle(p, a)
         IconButton(onClick = a::toggleSave) {
             Icon(
                 if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Unsave" else "Save",
+                if (saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
                 tint = if (saved) cs.primary else cs.onSurfaceVariant,
             )
         }
-        IconButton(onClick = a::more) { Icon(Icons.Rounded.MoreVert, "More", tint = cs.onSurfaceVariant) }
+        IconButton(onClick = a::more) { Icon(Icons.Rounded.MoreVert, tr("More", "更多"), tint = cs.onSurfaceVariant) }
     }
 }
 
@@ -1194,23 +1195,23 @@ private fun SlimActionsRow(p: Post, a: PostActions) {
     Row(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         VotePill(live.score, live.likes, onUp = { a.vote(1) }, onDown = { a.vote(-1) }, slim = true)
         Spacer(Modifier.width(6.dp))
-        CountChip(Icons.Outlined.Chat, compactNumber(live.numComments), onClick = a::openDetail, slim = true, description = "Comments")
+        CountChip(Icons.Outlined.Chat, compactNumber(live.numComments), onClick = a::openDetail, slim = true, description = tr("Comments", "评论"))
         Spacer(Modifier.weight(1f))
         CalmGhost(
             if (seen) Icons.Rounded.CheckCircle else Icons.Rounded.CheckCircleOutline,
-            if (seen) "Mark as unread" else "Mark as read",
+            if (seen) tr("Mark as unread", "标记为未读") else tr("Mark as read", "标记为已读"),
             if (seen) cs.primary else cs.onSurfaceVariant,
             { a.toggleRead(seen) },
             size = 34.dp, iconSize = 18.dp,
         )
         CalmGhost(
             if (live.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            if (live.saved) "Unsave" else "Save",
+            if (live.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
             if (live.saved) cs.primary else cs.onSurfaceVariant,
             a::toggleSave,
             size = 34.dp, iconSize = 18.dp,
         )
-        CalmGhost(Icons.Rounded.MoreVert, "More", cs.onSurfaceVariant, a::more, size = 34.dp, iconSize = 18.dp)
+        CalmGhost(Icons.Rounded.MoreVert, tr("More", "更多"), cs.onSurfaceVariant, a::more, size = 34.dp, iconSize = 18.dp)
     }
 }
 
@@ -1225,7 +1226,7 @@ private fun ReadToggle(p: Post, a: PostActions) {
     IconButton(onClick = { a.toggleRead(seen) }) {
         Icon(
             if (seen) Icons.Rounded.CheckCircle else Icons.Rounded.CheckCircleOutline,
-            if (seen) "Mark as unread" else "Mark as read",
+            if (seen) tr("Mark as unread", "标记为未读") else tr("Mark as read", "标记为已读"),
             tint = if (seen) cs.primary else cs.onSurfaceVariant,
         )
     }
@@ -1249,9 +1250,9 @@ fun VotePill(score: Int, likes: Boolean?, onUp: () -> Unit, onDown: () -> Unit, 
         modifier.background(cs.surfaceContainerHigh, RoundedCornerShape(corner)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiniButton(Icons.Rounded.ArrowUpward, if (up) votes.up else cs.onSurfaceVariant, "Upvote", onUp, on = up, interaction = upPress, slim = slim)
+        MiniButton(Icons.Rounded.ArrowUpward, if (up) votes.up else cs.onSurfaceVariant, tr("Upvote", "赞同"), onUp, on = up, interaction = upPress, slim = slim)
         Text(compactNumber(score), fontWeight = FontWeight.Bold, color = countColor, fontSize = if (slim) 13.sp else TextUnit.Unspecified)
-        MiniButton(Icons.Rounded.ArrowDownward, if (down) votes.down else cs.onSurfaceVariant, "Downvote", onDown, on = down, interaction = downPress, slim = slim, up = false)
+        MiniButton(Icons.Rounded.ArrowDownward, if (down) votes.down else cs.onSurfaceVariant, tr("Downvote", "反对"), onDown, on = down, interaction = downPress, slim = slim, up = false)
     }
 }
 
@@ -1317,7 +1318,7 @@ private fun PlayBadge(modifier: Modifier = Modifier) {
     Box(
         modifier.background(Color.Black.copy(alpha = 0.54f), CircleShape).padding(14.dp),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.PlayArrow, "Play", Modifier.size(36.dp), tint = Color.White) }
+    ) { Icon(Icons.Rounded.PlayArrow, tr("Play", "播放"), Modifier.size(36.dp), tint = Color.White) }
 }
 
 /** "YouTube ↗" on a video that opens outside Ilay, so the tap's result isn't a surprise. */
@@ -1482,14 +1483,14 @@ internal fun SpoilerTextCover(modifier: Modifier = Modifier, onReveal: () -> Uni
             .fillMaxWidth()
             .clip(RoundedCornerShape(corner(16.dp)))
             .background(cs.surfaceContainerHighest)
-            .clickable(onClickLabel = "Show spoiler", onClick = onReveal)
+            .clickable(onClickLabel = tr("Show spoiler", "显示剧透"), onClick = onReveal)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(18.dp), tint = cs.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
-        Text("Spoiler · tap to view", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+        Text(tr("Spoiler · tap to view", "剧透 · 点击查看"), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
     }
 }
 
@@ -1537,8 +1538,8 @@ private fun CalmActionGroup(live: CalmLive, a: PostActions, withComments: Boolea
     val up = live.likes == true
     val down = live.likes == false
     val buttons = buildList {
-        add(CalmButton(Icons.Rounded.ArrowUpward, compactNumber(live.score), "Upvote", if (up) votes.up else null, { a.vote(1) }, labelTint = if (down) votes.down else null, vote = 1))
-        add(CalmButton(Icons.Rounded.ArrowDownward, null, "Downvote", if (down) votes.down else null, { a.vote(-1) }, vote = -1))
+        add(CalmButton(Icons.Rounded.ArrowUpward, compactNumber(live.score), tr("Upvote", "赞同"), if (up) votes.up else null, { a.vote(1) }, labelTint = if (down) votes.down else null, vote = 1))
+        add(CalmButton(Icons.Rounded.ArrowDownward, null, tr("Downvote", "反对"), if (down) votes.down else null, { a.vote(-1) }, vote = -1))
         if (withComments) add(CalmButton(Icons.Outlined.Chat, compactNumber(live.numComments), null, null, a::openDetail))
     }
     CalmButtonGroup(buttons)
@@ -1550,16 +1551,16 @@ private fun CalmShareSave(live: CalmLive, a: PostActions) {
     if (canShareAsMedia(a.post)) {
         CalmGhost(
             if (a.post.type == PostType.VIDEO || a.post.type == PostType.GIF) Icons.Outlined.Movie else Icons.Outlined.Image,
-            "Share as media",
+            tr("Share as media", "作为媒体分享"),
             cs.onSurfaceVariant,
             a::shareMedia,
             size = 40.dp,
         )
     }
-    CalmGhost(Icons.Rounded.Share, "Share", cs.onSurfaceVariant, a::share, size = 40.dp)
+    CalmGhost(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, a::share, size = 40.dp)
     CalmGhost(
         if (live.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-        if (live.saved) "Unsave" else "Save",
+        if (live.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
         if (live.saved) cs.primary else cs.onSurfaceVariant,
         a::toggleSave,
         size = 40.dp,
@@ -1657,7 +1658,7 @@ private fun CalmHeader(p: Post, a: PostActions, s: Settings) {
                     container = bg,
                     content = fg,
                     // Pressed as the circle it is, not a square (#463).
-                    modifier = Modifier.clip(CircleShape).clickable(onClickLabel = "open r/${p.subreddit}", onClick = a::openSubreddit),
+                    modifier = Modifier.clip(CircleShape).clickable(onClickLabel = tr("open r/${p.subreddit}", "打开 r/${p.subreddit}"), onClick = a::openSubreddit),
                 )
                 if (s.postAvatars) {
                     val ring = if (LocalCalmOnCard.current) calmCardColor() else cs.surface
@@ -1738,7 +1739,7 @@ private fun CalmHeader(p: Post, a: PostActions, s: Settings) {
         Box(
             Modifier.size(36.dp).clip(CircleShape).clickable(onClick = a::more),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.MoreVert, "More", Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+        ) { Icon(Icons.Rounded.MoreVert, tr("More", "更多"), Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
     }
 }
 
@@ -1755,8 +1756,8 @@ private fun CalmMedia(p: Post, a: PostActions, s: Settings, shape: androidx.comp
     val top = Modifier.padding(top = topPad)
     if (p.type == PostType.LINK) {
         val img = cardImg(p, s) ?: p.thumbnailUrl
-        val inApp = remember(p.url) { redditLinkLabel(p) }
-        Column(top.fillMaxWidth().clip(shape).background(calmControlColor()).clickable(onClickLabel = "Open media", onClick = a::openMedia)) {
+        val inApp = redditLinkLabel(p)
+        Column(top.fillMaxWidth().clip(shape).background(calmControlColor()).clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia)) {
             if (img != null) {
                 NsfwBlur(blur, blurredImageUrl = p.blurredPreviewUrl, revealKey = p.id, label = blurLabel(p, s), shape = RectangleShape) {
                     Box(Modifier.fillMaxWidth().aspectRatio(2f).background(cs.surfaceContainerHighest)) {
@@ -1807,7 +1808,7 @@ private fun CalmMedia(p: Post, a: PostActions, s: Settings, shape: androidx.comp
                     .mediaSource(p.id, shape)
                     .clip(shape)
                     .background(cs.surfaceContainerHighest)
-                    .clickable(onClickLabel = "Open media", onClick = a::openMedia),
+                    .clickable(onClickLabel = tr("Open media", "打开媒体"), onClick = a::openMedia),
             ) {
                 if (url != null) FeedImage(url, Modifier.fillMaxSize(), brokenIcon = true, standIn = p.previewMedUrl)
                 if (p.type == PostType.VIDEO || p.type == PostType.GIF) PlayBadge(Modifier.align(Alignment.Center))
@@ -1881,7 +1882,7 @@ fun CalmVoteGroup(
             if (up) votes.up else null,
             height,
             hPad,
-            "Upvote",
+            tr("Upvote", "赞同"),
             onUp,
         ) { fg ->
             Icon(Icons.Rounded.ArrowUpward, null, Modifier.size(iconSize).voteStretch(up, true), tint = fg)
@@ -1894,7 +1895,7 @@ fun CalmVoteGroup(
             if (down) votes.down else null,
             height,
             hPad,
-            "Downvote",
+            tr("Downvote", "反对"),
             onDown,
         ) { fg -> Icon(Icons.Rounded.ArrowDownward, null, Modifier.size(iconSize).voteStretch(down, false), tint = fg) }
     }
@@ -2180,7 +2181,7 @@ private fun PosterHeader(p: Post, a: PostActions, s: Settings) = ExactTaps {
             size = 36.dp,
             container = cs.secondaryContainer,
             content = cs.onSecondaryContainer,
-            modifier = Modifier.clickable(onClickLabel = "Open profile", onClick = a::openAuthor),
+            modifier = Modifier.clickable(onClickLabel = tr("Open profile", "打开主页"), onClick = a::openAuthor),
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -2218,7 +2219,7 @@ private fun PosterHeader(p: Post, a: PostActions, s: Settings) = ExactTaps {
 @Composable
 private fun CompactTags(p: Post) {
     val cs = MaterialTheme.colorScheme
-    if (p.stickied) Icon(Icons.Rounded.PushPin, "Pinned", Modifier.padding(start = 6.dp).size(15.dp), tint = cs.primary)
+    if (p.stickied) Icon(Icons.Rounded.PushPin, tr("Pinned", "置顶"), Modifier.padding(start = 6.dp).size(15.dp), tint = cs.primary)
     if (p.over18) {
         Text(
             "NSFW",
@@ -2241,17 +2242,17 @@ private fun CompactActions(p: Post, a: PostActions) {
     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         VotePill(live.score, live.likes, onUp = { a.vote(1) }, onDown = { a.vote(-1) })
         Spacer(Modifier.width(8.dp))
-        CountChip(Icons.Outlined.Chat, compactNumber(live.numComments), onClick = a::openDetail, description = "Comments")
+        CountChip(Icons.Outlined.Chat, compactNumber(live.numComments), onClick = a::openDetail, description = tr("Comments", "评论"))
         Spacer(Modifier.weight(1f))
         CalmGhost(
             if (live.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            if (live.saved) "Unsave" else "Save",
+            if (live.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
             if (live.saved) cs.primary else cs.onSurfaceVariant,
             a::toggleSave,
             size = 40.dp,
         )
-        CalmGhost(Icons.Rounded.Share, "Share", cs.onSurfaceVariant, a::share, size = 40.dp)
-        CalmGhost(Icons.Rounded.MoreVert, "More", cs.onSurfaceVariant, a::more, size = 40.dp)
+        CalmGhost(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, a::share, size = 40.dp)
+        CalmGhost(Icons.Rounded.MoreVert, tr("More", "更多"), cs.onSurfaceVariant, a::more, size = 40.dp)
     }
 }
 
@@ -2262,16 +2263,16 @@ private fun CompactCardsActions(p: Post, a: PostActions) {
     val votes = LocalVoteColors.current
     val live = rememberCalmLive(p)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SquareAction(Icons.Rounded.MoreVert, "More", cs.onSurfaceVariant, a::more)
-        SquareAction(Icons.Rounded.Share, "Share", cs.onSurfaceVariant, a::share)
+        SquareAction(Icons.Rounded.MoreVert, tr("More", "更多"), cs.onSurfaceVariant, a::more)
+        SquareAction(Icons.Rounded.Share, tr("Share", "分享"), cs.onSurfaceVariant, a::share)
         SquareAction(
             if (live.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            if (live.saved) "Unsave" else "Save",
+            if (live.saved) tr("Unsave", "取消收藏") else tr("Save", "收藏"),
             if (live.saved) cs.primary else cs.onSurfaceVariant,
             a::toggleSave,
         )
         Spacer(Modifier.weight(1f))
-        RoundVote(Icons.Rounded.ArrowDownward, "Downvote", live.likes == false, votes.down) { a.vote(-1) }
+        RoundVote(Icons.Rounded.ArrowDownward, tr("Downvote", "反对"), live.likes == false, votes.down) { a.vote(-1) }
         Text(
             compactNumber(live.score),
             Modifier.padding(horizontal = 4.dp),
@@ -2283,7 +2284,7 @@ private fun CompactCardsActions(p: Post, a: PostActions) {
                 null -> cs.onSurface
             },
         )
-        RoundVote(Icons.Rounded.ArrowUpward, "Upvote", live.likes == true, votes.up) { a.vote(1) }
+        RoundVote(Icons.Rounded.ArrowUpward, tr("Upvote", "赞同"), live.likes == true, votes.up) { a.vote(1) }
     }
 }
 

@@ -192,6 +192,7 @@ class SettingsStore(private val p: Prefs) {
             aiUseCustomUrl = b("aiUseCustomUrl", d.aiUseCustomUrl),
             aiBaseUrl = p.getString("aiBaseUrl") ?: d.aiBaseUrl,
             appIcon = p.getString("appIcon") ?: d.appIcon,
+            appLanguage = p.getString("appLanguage") ?: d.appLanguage,
         )
     }
 
@@ -473,5 +474,6 @@ class SettingsStore(private val p: Prefs) {
     fun setAiUseCustomUrl(v: Boolean) { p.setBool("aiUseCustomUrl", v); set { it.copy(aiUseCustomUrl = v) } }
     fun setAiBaseUrl(v: String) { p.setString("aiBaseUrl", v); set { it.copy(aiBaseUrl = v) } }
     fun setAppIcon(v: String) { p.setString("appIcon", v); set { it.copy(appIcon = v) } }
+    fun setAppLanguage(v: String) { p.setString("appLanguage", v); set { it.copy(appLanguage = v) } }
 }
 

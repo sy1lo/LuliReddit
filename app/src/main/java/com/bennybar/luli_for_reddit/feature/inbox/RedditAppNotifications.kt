@@ -20,6 +20,7 @@ import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.arr
 import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.Route
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -148,8 +149,8 @@ internal object RedditAppNotifications {
         val nm = NotificationManagerCompat.from(context)
         if (!nm.areNotificationsEnabled()) return false
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Reddit app notifications", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "The Reddit app's notifications, opened in Ilay."
+            NotificationChannel(CHANNEL_ID, tr("Reddit app notifications", "Reddit 应用通知"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("The Reddit app's notifications, opened in Ilay.", "将 Reddit 应用的通知在 Ilay 中打开。")
             },
         )
         // This channel turned off by the user: Reddit's own notification stays.
@@ -190,7 +191,7 @@ internal object RedditAppNotifications {
         } else {
             b.setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
-        if (original != null) b.addAction(0, "Open in Reddit", original)
+        if (original != null) b.addAction(0, tr("Open in Reddit", "在 Reddit 中打开"), original)
         return try {
             nm.notify(id, b.build())
             true
@@ -279,15 +280,16 @@ internal object RedditAppNotifications {
         if (own != null && me.isNotEmpty()) {
             if (own == "post") {
                 pickOwnPost(app.repository.getUserPosts(me, "submitted", limit = 100).items, title, text)
-                    ?.let { return Resolution(Route.Post(it.subreddit, it.id), "your post, by its title") }
+                    ?.let { return Resolution(Route.Post(it.subreddit, it.id), tr("your post, by its title", "通过标题匹配到你的帖子")) }
             } else {
                 val hit = app.repository.getUserComments(me).items
                     .filter { (sub == null || it.subreddit.equals(sub, ignoreCase = true)) && (sameText(it.body, text) || sameText(it.body, title)) }
                     .singleOrNull()
                 val postId = hit?.permalink?.let { POST_ID.find(it)?.groupValues?.get(1) }
-                if (hit != null && postId != null) return Resolution(Route.Post(hit.subreddit, postId, hit.id), "your comment, by its text")
+                if (hit != null && postId != null) return Resolution(Route.Post(hit.subreddit, postId, hit.id), tr("your comment, by its text", "通过内容匹配到你的评论"))
             }
-            return Resolution(Route.User(me), "your ${own}: not found among your latest, opening your profile")
+            val ownLabel = if (own == "post") tr("post", "帖子") else tr("comment", "评论")
+            return Resolution(Route.User(me), tr("your ${own}: not found among your latest, opening your profile", "你的$ownLabel：未在近期记录中找到，正在打开个人资料"))
         }
         if (isInbox(title)) {
             val wanted = norm(text).take(60)
@@ -299,19 +301,19 @@ internal object RedditAppNotifications {
                     .filter { norm(it["body"].str()).startsWith(wanted) && (who == null || it["author"].str().equals(who, ignoreCase = true)) }
                     .singleOrNull()
                 val item = InboxModule.parseUnread(hit)
-                item?.post?.let { (s, post, comment) -> return Resolution(Route.Post(s, post, comment), "inbox reply, by its text") }
-                item?.messageFullname?.let { return Resolution(Route.MessageThread(it), "inbox message, by its text") }
+                item?.post?.let { (s, post, comment) -> return Resolution(Route.Post(s, post, comment), tr("inbox reply, by its text", "通过内容匹配到收件箱回复")) }
+                item?.messageFullname?.let { return Resolution(Route.MessageThread(it), tr("inbox message, by its text", "通过内容匹配到收件箱私信")) }
             }
-            return Resolution(null, "reply not found in your inbox yet")
+            return Resolution(null, tr("reply not found in your inbox yet", "暂未在收件箱中找到该回复"))
         }
-        if (sub == null) return Resolution(null, "no subreddit or post named")
+        if (sub == null) return Resolution(null, tr("no subreddit or post named", "未提及社区或帖子"))
         // A recommended post ("Trending in r/x" + its title): only a post with
         // exactly that title; a looser match opened unrelated posts.
         val q = listOf(text, title).map { it.replace(Regex("""\br/\w+"""), "").trim() }.firstOrNull { norm(it).length >= 8 }
         if (q != null) {
             val posts = runCatching { app.repository.searchPosts(q.take(200), sub, sort = "relevance", time = "month").items }.getOrNull().orEmpty()
-            posts.firstOrNull { norm(it.title) == norm(q) }?.let { return Resolution(Route.Post(it.subreddit, it.id), "post in r/$sub, by its exact title") }
+            posts.firstOrNull { norm(it.title) == norm(q) }?.let { return Resolution(Route.Post(it.subreddit, it.id), tr("post in r/$sub, by its exact title", "通过精确标题匹配到 r/$sub 中的帖子")) }
         }
-        return Resolution(Route.Subreddit(sub), "post not found, opening r/$sub")
+        return Resolution(Route.Subreddit(sub), tr("post not found, opening r/$sub", "未找到帖子，正在打开 r/$sub"))
     }
 }

@@ -16,6 +16,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.isTrue
 import com.bennybar.luli_for_reddit.core.net.loadWebSessionCookies
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.foryou.RedditHomeLoader
 import com.bennybar.luli_for_reddit.state.UserScoped
 import com.bennybar.luli_for_reddit.state.userScopedKey
@@ -175,7 +176,7 @@ class RedditNotifications(private val c: AppContainer) : UserScoped {
                 if (s !is State.Data || s.items.any { it.id == n.id }) s
                 else s.copy(items = s.items.toMutableList().apply { add(index.coerceIn(0, size), n) })
             }
-            c.navigatorOrNull?.showSnackbar("Couldn't hide the notification")
+            c.navigatorOrNull?.showSnackbar(tr("Couldn't hide the notification", "无法隐藏该通知"))
         }
     }
 

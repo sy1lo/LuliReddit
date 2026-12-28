@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bennybar.luli_for_reddit.core.tr
 
 /*
  * The menus that slide up from the bottom (#181), as Material 3 Expressive's: rows in
@@ -140,6 +141,6 @@ private fun MenuRow(e: MenuEntry, first: Boolean, last: Boolean) {
                 Text(e.subtitle, color = if (on) fg else cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (e.trailing != null) e.trailing.invoke() else if (on) Icon(Icons.Rounded.Check, "Selected", tint = fg)
+        if (e.trailing != null) e.trailing.invoke() else if (on) Icon(Icons.Rounded.Check, tr("Selected", "已选中"), tint = fg)
     }
 }

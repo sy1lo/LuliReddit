@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.SessionState
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.AppNavigator
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
@@ -123,19 +124,29 @@ fun ApiKeyNoticeCard() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Key, null, Modifier.size(20.dp), tint = cs.onTertiaryContainer)
                 Spacer(Modifier.width(8.dp))
-                Text("Reddit is ending API keys", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onTertiaryContainer)
+                Text(tr("Reddit is ending API keys", "Reddit 即将停用 API 密钥"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onTertiaryContainer)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (signedOut) ApiKeyNotice.SIGNED_OUT_TEXT else ApiKeyNotice.TEXT,
+                if (signedOut) {
+                    tr(
+                        ApiKeyNotice.SIGNED_OUT_TEXT,
+                        "Reddit 将于 2027 年 1 月 12 日起停用通过 API 密钥的免登录访问。请登录你的 Reddit 账户（网页登录）以继续使用 Ilay。",
+                    )
+                } else {
+                    tr(
+                        ApiKeyNotice.TEXT,
+                        "从 2027 年 1 月 12 日起，Reddit 将开始停用使用个人 API 密钥的登录，并于 2027 年 3 月彻底停止。请切换至网页登录以继续使用 Ilay：你的设置、历史记录和草稿都会保留。",
+                    )
+                },
                 Modifier.padding(end = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.onTertiaryContainer,
             )
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { ApiKeyNotice.snooze(signedOut) }) { Text("Not now") }
+                TextButton(onClick = { ApiKeyNotice.snooze(signedOut) }) { Text(tr("Not now", "暂不")) }
                 Spacer(Modifier.width(4.dp))
-                Button(onClick = { ApiKeyNotice.switchToWebsite(nav) }) { Text(if (signedOut) "Sign in" else "Switch to website sign-in") }
+                Button(onClick = { ApiKeyNotice.switchToWebsite(nav) }) { Text(if (signedOut) tr("Sign in", "登录") else tr("Switch to website sign-in", "切换至网页登录")) }
             }
         }
     }
@@ -157,11 +168,14 @@ fun SignInToKeepUsing() {
     ) {
         Icon(Icons.Outlined.Key, null, Modifier.size(48.dp), tint = cs.primary)
         Spacer(Modifier.height(16.dp))
-        Text("Sign in to keep using Ilay", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("Sign in to keep using Ilay", "登录以继续使用 Ilay"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Reddit has ended sign-in-free access through API keys, so Ilay can't load Reddit without an account any more. " +
-                "Sign in with your Reddit account (website sign-in): your settings and history stay.",
+            tr(
+                "Reddit has ended sign-in-free access through API keys, so Ilay can't load Reddit without an account any more. " +
+                    "Sign in with your Reddit account (website sign-in): your settings and history stay.",
+                "Reddit 已停用通过 API 密钥的免登录访问，Ilay 无法再无账户加载内容。请登录你的 Reddit 账户（网页登录）：你的设置和历史记录都会保留。",
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = cs.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -170,7 +184,7 @@ fun SignInToKeepUsing() {
         Button(onClick = { ApiKeyNotice.switchToWebsite(nav) }, Modifier.defaultMinSize(minHeight = 52.dp)) {
             Icon(Icons.AutoMirrored.Rounded.Login, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Sign in with Reddit", fontWeight = FontWeight.SemiBold)
+            Text(tr("Sign in with Reddit", "使用 Reddit 登录"), fontWeight = FontWeight.SemiBold)
         }
     }
 }

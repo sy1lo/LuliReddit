@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContracts
 import com.bennybar.luli_for_reddit.AppContainer
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.state.UserScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,7 @@ class MediaModule(private val c: AppContainer) : UserScoped {
         }
         // "primary:Pictures/Reddit" → "Pictures/Reddit"; the root reads as "Internal storage".
         val docId = DocumentsContract.getTreeDocumentId(tree)
-        val name = docId.substringAfter(':').ifEmpty { "Internal storage" }
+        val name = docId.substringAfter(':').ifEmpty { tr("Internal storage", "内部存储") }
         c.prefs.setString(URI_KEY, tree.toString())
         c.prefs.setString(NAME_KEY, name)
         _folder.value = MediaFolder(tree.toString(), name)

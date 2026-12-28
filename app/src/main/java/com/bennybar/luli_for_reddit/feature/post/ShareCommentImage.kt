@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.markdown.RedditMarkdown
 import com.bennybar.luli_for_reddit.model.Comment
 import com.bennybar.luli_for_reddit.model.Post
@@ -95,7 +96,7 @@ private fun ShareImageDialog(post: Post, chain: List<Comment>, done: () -> Unit)
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 done()
             } catch (_: Exception) {
-                snack("Couldn't create the image")
+                snack(tr("Couldn't create the image", "生成图片失败"))
             } finally {
                 busy = false
             }
@@ -104,7 +105,7 @@ private fun ShareImageDialog(post: Post, chain: List<Comment>, done: () -> Unit)
 
     AlertDialog(
         onDismissRequest = done,
-        title = { Text("Share as image") },
+        title = { Text(tr("Share as image", "分享为图片")) },
         text = {
             Column {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -122,7 +123,7 @@ private fun ShareImageDialog(post: Post, chain: List<Comment>, done: () -> Unit)
                     )
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hide usernames", Modifier.weight(1f))
+                    Text(tr("Hide usernames", "隐藏用户名"), Modifier.weight(1f))
                     Switch(thumbContent = switchThumb(hideNames), checked = hideNames, onCheckedChange = { hideNames = it })
                 }
             }
@@ -131,10 +132,10 @@ private fun ShareImageDialog(post: Post, chain: List<Comment>, done: () -> Unit)
             Button(onClick = ::share, enabled = !busy) {
                 Icon(Icons.Rounded.IosShare, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Share")
+                Text(tr("Share", "分享"))
             }
         },
-        dismissButton = { TextButton(onClick = done) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = done) { Text(tr("Cancel", "取消")) } },
     )
 }
 
@@ -165,7 +166,7 @@ private fun ChainCard(post: Post, chain: List<Comment>, hideNames: Boolean, modi
                     .heightIn(min = 0.dp),
             ) {
                 Text(
-                    "${names[i]} · ${compactNumber(c.score)} points",
+                    tr("${names[i]} · ${compactNumber(c.score)} points", "${names[i]} · ${compactNumber(c.score)} 赞"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = cs.onSurfaceVariant,
@@ -175,7 +176,7 @@ private fun ChainCard(post: Post, chain: List<Comment>, hideNames: Boolean, modi
             }
         }
         Text(
-            "Shared from Ilay for Reddit",
+            tr("Shared from Ilay for Reddit", "分享自 Ilay for Reddit"),
             fontSize = 10.5.sp,
             color = cs.onSurfaceVariant,
             modifier = Modifier.align(Alignment.End),

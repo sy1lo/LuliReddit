@@ -38,6 +38,7 @@ import com.bennybar.luli_for_reddit.core.AppJson
 import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.str
 import com.bennybar.luli_for_reddit.core.timeAgoPhrase
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.feed.HidingTopBar
 import com.bennybar.luli_for_reddit.feature.feed.SwipeActions
@@ -58,8 +59,8 @@ private fun rowOf(d: Draft): DraftRow {
         d.key.startsWith("reply_") -> DraftRow(
             Icons.AutoMirrored.Rounded.Reply,
             listOfNotNull(
-                info["to"].str()?.let { "Reply to u/$it" } ?: "Reply",
-                info["title"].str()?.let { "in \"$it\"" },
+                info["to"].str()?.let { tr("Reply to u/$it", "回复 u/$it") } ?: tr("Reply", "回复"),
+                info["title"].str()?.let { tr("in \"$it\"", "于“$it”") },
                 info["sub"].str()?.let { subredditName(it) },
             ).joinToString(" · "),
             d.text,
@@ -67,25 +68,25 @@ private fun rowOf(d: Draft): DraftRow {
         )
         d.key.startsWith("msgreply_") -> DraftRow(
             Icons.Rounded.MailOutline,
-            listOfNotNull(info["to"].str()?.let { "Reply to u/$it" } ?: "Message reply", info["subject"].str()?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            listOfNotNull(info["to"].str()?.let { tr("Reply to u/$it", "回复 u/$it") } ?: tr("Message reply", "私信回复"), info["subject"].str()?.takeIf { it.isNotBlank() }).joinToString(" · "),
             d.text,
             Route.MessageThread(d.key.removePrefix("msgreply_")),
         )
         // "compose_msg": the message with no recipient given; "compose_msg_<name>": one opened for them.
         d.key == "compose_msg" || d.key.startsWith("compose_msg_") -> DraftRow(
             Icons.Rounded.MailOutline,
-            json["to"].str()?.takeIf { it.isNotBlank() }?.let { "Message to u/$it" } ?: "New message",
+            json["to"].str()?.takeIf { it.isNotBlank() }?.let { tr("Message to u/$it", "发送给 u/$it 的私信") } ?: tr("New message", "新私信"),
             listOfNotNull(json["subject"].str()?.takeIf { it.isNotBlank() }, json["body"].str()?.takeIf { it.isNotBlank() }).joinToString(" — "),
             // By its key, not its To field: the composer finds the draft under the name it's opened for.
             Route.ComposeMessage(d.key.removePrefix("compose_msg").removePrefix("_").takeIf { it.isNotEmpty() }),
         )
         d.key.startsWith("compose_post") -> DraftRow(
             Icons.Rounded.EditNote,
-            json["sr"].str()?.takeIf { it.isNotBlank() }?.let { "New post in r/$it" } ?: "New post",
+            json["sr"].str()?.takeIf { it.isNotBlank() }?.let { tr("New post in r/$it", "发帖至 r/$it") } ?: tr("New post", "发帖"),
             listOfNotNull(json["title"].str()?.takeIf { it.isNotBlank() }, json["body"].str()?.takeIf { it.isNotBlank() } ?: json["url"].str()?.takeIf { it.isNotBlank() }).joinToString(" — "),
             Route.Submit(json["sr"].str()?.takeIf { it.isNotBlank() }),
         )
-        else -> DraftRow(Icons.Rounded.EditNote, "Draft", d.text, null)
+        else -> DraftRow(Icons.Rounded.EditNote, tr("Draft", "草稿"), d.text, null)
     }
 }
 
@@ -107,7 +108,7 @@ fun DraftsScreen() {
         if (drafts.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    "No drafts. Unfinished replies, messages and posts are kept here until you send them.",
+                    tr("No drafts. Unfinished replies, messages and posts are kept here until you send them.", "暂无草稿。未完成的回复、私信和帖子会保存在这里，直到你发送。"),
                     textAlign = TextAlign.Center,
                     color = cs.onSurfaceVariant,
                 )
@@ -129,7 +130,7 @@ fun DraftsScreen() {
                 }
             }
         }
-        HidingTopBar(bar) { BloomTopBar("Drafts", collapsing = header) }
+        HidingTopBar(bar) { BloomTopBar(tr("Drafts", "草稿"), collapsing = header) }
     }
 }
 
@@ -140,11 +141,11 @@ private fun DraftItem(d: Draft) {
     val row = remember(d) { rowOf(d) }
     val delete = remember(d.key) { SwipeSpec(Icons.Rounded.DeleteOutline, cs.error) {
         app.drafts.clear(d.key)
-        nav.showSnackbar("Draft deleted")
+        nav.showSnackbar(tr("Draft deleted", "已删除草稿"))
     } }
     SwipeActions(start = null, end = delete, enabled = true, corner = 24.dp) {
         Tile(
-            title = { Text(row.preview.ifBlank { "(empty)" }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(row.preview.ifBlank { tr("(empty)", "（空）") }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             subtitle = {
                 Text(
                     listOfNotNull(row.where, d.savedAt.takeIf { it > 0 }?.let { timeAgoPhrase(it) }).joinToString(" · "),

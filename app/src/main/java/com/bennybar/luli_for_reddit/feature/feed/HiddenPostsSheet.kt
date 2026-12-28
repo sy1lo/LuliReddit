@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Post
 import com.bennybar.luli_for_reddit.ui.Overlays
 import kotlinx.coroutines.launch
@@ -60,41 +61,47 @@ suspend fun showHiddenPosts(feedKey: String, posts: List<Post>, readAtLoad: Set<
         val ids = list.map { it.id }
         when (why) {
             HiddenWhy.Read -> HiddenGroup(
-                "Posts you've read", "Settings › Hide opened posts in For You", Icons.Outlined.TaskAlt, "Turn off", list.size,
+                tr("Posts you've read", "你已读过的帖子"), tr("Settings › Hide opened posts in For You", "设置 › 在“为你推荐”中隐藏已打开的帖子"), Icons.Outlined.TaskAlt, tr("Turn off", "关闭"), list.size,
             ) { app.settings.setAutoHideReadForYou(false) }
             HiddenWhy.HiddenByYou -> HiddenGroup(
-                "Posts you hid", "Hidden here and on Reddit, for ${app.settings.value.hiddenPostDays} days", Icons.Outlined.VisibilityOff, "Unhide", list.size,
+                tr("Posts you hid", "你隐藏的帖子"), tr("Hidden here and on Reddit, for ${app.settings.value.hiddenPostDays} days", "在此处和 Reddit 上隐藏 ${app.settings.value.hiddenPostDays} 天"), Icons.Outlined.VisibilityOff, tr("Unhide", "取消隐藏"), list.size,
             ) {
                 ids.forEach(app.hiddenPosts::remove)
                 app.scope.launch { for (id in ids) runCatching { app.repository.setHidden("t3_$id", false) } }
             }
             HiddenWhy.Dismissed -> HiddenGroup(
-                "Posts you dismissed", "With a swipe, for a day", Icons.Rounded.SwipeLeft, "Show", list.size,
+                tr("Posts you dismissed", "你划掉忽略的帖子"), tr("With a swipe, for a day", "滑动忽略，持续一天"), Icons.Rounded.SwipeLeft, tr("Show", "显示"), list.size,
             ) { ids.forEach(app.dismissedPosts::remove) }
             is HiddenWhy.HiddenSub -> HiddenGroup(
-                "r/${why.sub}", "Hidden from your front page for 7 days", Icons.Rounded.DoNotDisturbOn, "Show", list.size,
+                "r/${why.sub}", tr("Hidden from your front page for 7 days", "在首页隐藏 7 天"), Icons.Rounded.DoNotDisturbOn, tr("Show", "显示"), list.size,
             ) { app.hiddenHomeSubs.remove(why.sub) }
             is HiddenWhy.Filter -> when (why.type) {
                 "nsfw" -> HiddenGroup(
-                    "NSFW posts", "Settings › Hide NSFW posts", Icons.Outlined.FilterAlt, "Turn off", list.size,
+                    tr("NSFW posts", "NSFW 帖子"), tr("Settings › Hide NSFW posts", "设置 › 隐藏 NSFW 帖子"), Icons.Outlined.FilterAlt, tr("Turn off", "关闭"), list.size,
                 ) { app.contentFilters.setHideNsfw(false) }
                 // Unblocked on their profile (#472): only here, a sync would block them again (#453).
                 "blocked" -> HiddenGroup(
-                    userName(why.value), "You blocked them. Unblock them on their profile", Icons.Outlined.Block, null, list.size,
+                    userName(why.value), tr("You blocked them. Unblock them on their profile", "你已屏蔽该用户。请在其个人主页取消屏蔽"), Icons.Outlined.Block, null, list.size,
                 ) {}
                 else -> HiddenGroup(
                     when (why.type) {
                         "subreddit" -> "r/${why.value}"
-                        "keyword" -> "The word “${why.value}”"
-                        "domain" -> "Links to ${why.value}"
-                        else -> "Flair “${why.value}”"
+                        "keyword" -> tr("The word “${why.value}”", "关键词“${why.value}”")
+                        "domain" -> tr("Links to ${why.value}", "链接至 ${why.value}")
+                        else -> tr("Flair “${why.value}”", "标签“${why.value}”")
                     },
-                    "A content filter (Settings › Content filters)", Icons.Outlined.FilterAlt, "Remove filter", list.size,
+                    tr("A content filter (Settings › Content filters)", "内容过滤规则（设置 › 内容过滤）"), Icons.Outlined.FilterAlt, tr("Remove filter", "移除过滤"), list.size,
                 ) { app.contentFilters.remove(why.type, why.value) }
             }
         }
     }
-    showHiddenSheet("Why posts are hidden", "Of the posts loaded in this feed. Tap a button to show those posts again.", "post", groups)
+    showHiddenSheet(
+        tr("Why posts are hidden", "帖子为何被隐藏"),
+        tr("Of the posts loaded in this feed. Tap a button to show those posts again.", "基于当前信息流已加载的帖子。点击按钮可重新显示这些帖子。"),
+        "post",
+        "篇帖子",
+        groups,
+    )
 }
 
 /**
@@ -105,17 +112,23 @@ suspend fun showHiddenComments(authors: List<com.bennybar.luli_for_reddit.featur
     if (authors.isEmpty()) return
     val groups = authors.sortedByDescending { it.count }.map { a ->
         if (a.reason == "blocked") HiddenGroup(
-            userName(a.name), "You blocked them. Unblock them on their profile", Icons.Outlined.Block, null, a.count,
+            userName(a.name), tr("You blocked them. Unblock them on their profile", "你已屏蔽该用户。请在其个人主页取消屏蔽"), Icons.Outlined.Block, null, a.count,
         ) {}
         else HiddenGroup(
-            userName(a.name), "You hid their comments, in every thread", Icons.Outlined.VisibilityOff, "Show", a.count,
+            userName(a.name), tr("You hid their comments, in every thread", "你已在所有帖子中隐藏该用户的评论"), Icons.Outlined.VisibilityOff, tr("Show", "显示"), a.count,
         ) { app.contentFilters.remove("user", a.name.lowercase()) }
     }
-    showHiddenSheet("Why comments are hidden", "With the replies under them. Tap Show to see someone's comments again.", "comment", groups)
+    showHiddenSheet(
+        tr("Why comments are hidden", "评论为何被隐藏"),
+        tr("With the replies under them. Tap Show to see someone's comments again.", "包括其下的回复。点击“显示”可重新查看该用户的评论。"),
+        "comment",
+        "条评论",
+        groups,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-private suspend fun showHiddenSheet(title: String, intro: String, noun: String, groups: List<HiddenGroup>) {
+private suspend fun showHiddenSheet(title: String, intro: String, noun: String, zhUnit: String, groups: List<HiddenGroup>) {
     Overlays.show<Unit> { done ->
         val cs = MaterialTheme.colorScheme
         val undone = remember { mutableStateListOf<Int>() }
@@ -138,16 +151,19 @@ private suspend fun showHiddenSheet(title: String, intro: String, noun: String, 
                         item(
                             g.title,
                             g.icon,
-                            "${g.count} ${if (g.count == 1) noun else noun + "s"} · ${g.where}",
+                            tr(
+                                "${g.count} ${if (g.count == 1) noun else noun + "s"} · ${g.where}",
+                                "${g.count} $zhUnit · ${g.where}",
+                            ),
                             trailing = when {
                                 g.action == null -> null
-                                i in undone -> ({ Icon(Icons.Rounded.Check, "Done", tint = cs.primary) })
+                                i in undone -> ({ Icon(Icons.Rounded.Check, tr("Done", "完成"), tint = cs.primary) })
                                 else -> ({ TextButton(onClick = { g.undo(); undone.add(i) }) { Text(g.action) } })
                             },
                         ) { if (g.action != null && i !in undone) { g.undo(); undone.add(i) } }
                     }
                 }
-                Button(onClick = { done(null) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) { Text("Done") }
+                Button(onClick = { done(null) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) { Text(tr("Done", "完成")) }
             }
         }
     }

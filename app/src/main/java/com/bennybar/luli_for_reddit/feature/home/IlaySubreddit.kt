@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.Route
 
 /** Ilay's own subreddit: news, help, bug reports and ideas. */
@@ -21,7 +22,7 @@ private const val ANNOUNCED_PREF = "ilaySubredditAnnounced"
 fun inIlaySubreddit(): Boolean = app.repository.loadedSubscriptions?.any { it.name.equals(ILAY_SUBREDDIT, ignoreCase = true) } == true
 
 /** What r/IlayFR's button does: Join when signed in and not a member, else Open. */
-fun ilaySubredditAction(signedIn: Boolean, member: Boolean): String = if (signedIn && !member) "Join" else "Open"
+fun ilaySubredditAction(signedIn: Boolean, member: Boolean): String = if (signedIn && !member) tr("Join", "加入") else tr("Open", "打开")
 
 /** [ilaySubredditAction] as things are now. */
 fun ilaySubredditActionNow(): String = ilaySubredditAction(app.session.session?.anonymous == false, inIlaySubreddit())
@@ -37,9 +38,9 @@ suspend fun joinIlaySubreddit() {
     try {
         app.repository.setSubscribed(ILAY_SUBREDDIT, true)
         SubscriptionsViewModel.changed.value++
-        nav.showSnackbar("Joined r/$ILAY_SUBREDDIT", actionLabel = "Open") { nav.push(Route.Subreddit(ILAY_SUBREDDIT)) }
+        nav.showSnackbar(tr("Joined r/$ILAY_SUBREDDIT", "已加入 r/$ILAY_SUBREDDIT"), actionLabel = tr("Open", "打开")) { nav.push(Route.Subreddit(ILAY_SUBREDDIT)) }
     } catch (e: Exception) {
-        nav.showActionError("join r/$ILAY_SUBREDDIT", e)
+        nav.showActionError(tr("join r/$ILAY_SUBREDDIT", "加入 r/$ILAY_SUBREDDIT"), e)
     }
 }
 
@@ -56,16 +57,21 @@ internal suspend fun maybeAnnounceIlaySubreddit() {
         AlertDialog(
             onDismissRequest = { done(false) },
             icon = { Icon(Icons.Outlined.Forum, null, Modifier.size(36.dp)) },
-            title = { Text("Ilay has a subreddit") },
+            title = { Text(tr("Ilay has a subreddit", "Ilay 拥有专属社区")) },
             text = {
                 Text(
-                    "r/$ILAY_SUBREDDIT is the place for Ilay news, help, bug reports and ideas." +
-                        (if (signedIn) " Join to see it in your feed." else "") +
-                        "\n\nYou can join anytime from Settings › About.",
+                    tr(
+                        "r/$ILAY_SUBREDDIT is the place for Ilay news, help, bug reports and ideas." +
+                            (if (signedIn) " Join to see it in your feed." else "") +
+                            "\n\nYou can join anytime from Settings › About.",
+                        "r/$ILAY_SUBREDDIT 是获取 Ilay 动态、寻求帮助、反馈问题和提出建议的地方。" +
+                            (if (signedIn) "加入即可在信息流中查看。" else "") +
+                            "\n\n你随时可以在 设置 › 关于 中加入。",
+                    ),
                 )
             },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Not now") } },
-            confirmButton = { Button(onClick = { done(true) }) { Text(if (signedIn) "Join" else "Open") } },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Not now", "暂不")) } },
+            confirmButton = { Button(onClick = { done(true) }) { Text(if (signedIn) tr("Join", "加入") else tr("Open", "打开")) } },
         )
     }
     if (join == true) joinIlaySubreddit()

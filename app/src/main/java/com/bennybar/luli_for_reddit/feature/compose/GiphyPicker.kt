@@ -52,6 +52,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.core.net.await
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.ui.Overlays
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ private data class Gif(val preview: String, val full: String)
 suspend fun showGiphyPicker(): String? {
     val key = app.secureStore.giphyKey()
     if (key.isNullOrEmpty()) {
-        app.navigator.showSnackbar("Add a Giphy API key (login screen) to use the GIF picker.")
+        app.navigator.showSnackbar(tr("Add a Giphy API key (login screen) to use the GIF picker.", "请先添加 Giphy API 密钥（登录页）以使用 GIF 选择器。"))
         return null
     }
     return Overlays.show<String> { done -> GiphySheet(key, done) }
@@ -131,7 +132,7 @@ private fun GiphySheet(apiKey: String, done: (String?) -> Unit) {
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                placeholder = { Text("Search GIFs") },
+                placeholder = { Text(tr("Search GIFs", "搜索 GIF")) },
                 leadingIcon = { Icon(SearchIcon, null) },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
@@ -168,7 +169,7 @@ private fun GiphySheet(apiKey: String, done: (String?) -> Unit) {
                 }
             }
             Text(
-                "Powered by GIPHY",
+                tr("Powered by GIPHY", "由 GIPHY 提供"),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
             )

@@ -116,6 +116,7 @@ import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import com.bennybar.luli_for_reddit.core.externalViewIntent
 import com.bennybar.luli_for_reddit.core.net.RedditApiException
 import com.bennybar.luli_for_reddit.core.net.uploadToCatbox
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.RedditRepository
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -169,7 +170,7 @@ fun copyToClipboard(text: String) {
     cm?.setPrimaryClip(ClipData.newPlainText("text", text))
     // No snackbar host over another app (the shared summary); Android shows
     // its own clipboard confirmation there.
-    app.navigatorOrNull?.showSnackbar("Copied")
+    app.navigatorOrNull?.showSnackbar(tr("Copied", "已复制"))
 }
 
 /** A link's long press in a post or comment (#451): its address, and Copy / Share / Open in browser. */
@@ -205,9 +206,9 @@ private fun LinkActionsSheet(url: String, done: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             MenuGroup {
-                item("Copy link", Icons.Outlined.ContentCopy) { pick { copyToClipboard(url) } }
-                item("Share link", Icons.Outlined.Share) { pick { app.navigatorOrNull?.share(url) } }
-                item("Open in browser", Icons.AutoMirrored.Rounded.OpenInNew) { pick { app.navigatorOrNull?.openInBrowser(url) } }
+                item(tr("Copy link", "复制链接"), Icons.Outlined.ContentCopy) { pick { copyToClipboard(url) } }
+                item(tr("Share link", "分享链接"), Icons.Outlined.Share) { pick { app.navigatorOrNull?.share(url) } }
+                item(tr("Open in browser", "在浏览器中打开"), Icons.AutoMirrored.Rounded.OpenInNew) { pick { app.navigatorOrNull?.openInBrowser(url) } }
             }
         }
     }
@@ -244,8 +245,8 @@ suspend fun showReplySheet(
 ): Comment? =
     Overlays.show<Comment> { done ->
         ComposeSheet(
-            title = if (replyingTo == null) "Reply" else "Reply to u/$replyingTo",
-            submitLabel = "Reply",
+            title = if (replyingTo == null) tr("Reply", "回复") else tr("Reply to u/$replyingTo", "回复 u/$replyingTo"),
+            submitLabel = tr("Reply", "回复"),
             allowAttachments = true,
             limit = COMMENT_LIMIT,
             draftKey = "reply_$parentFullname",
@@ -278,8 +279,8 @@ suspend fun showReplySheet(
 suspend fun showEditSheet(thingFullname: String, initialText: String): String? =
     Overlays.show<String> { done ->
         ComposeSheet(
-            title = "Edit",
-            submitLabel = "Save",
+            title = tr("Edit", "编辑"),
+            submitLabel = tr("Save", "保存"),
             allowAttachments = false,
             limit = if (thingFullname.startsWith("t3_")) POST_BODY_LIMIT else COMMENT_LIMIT,
             draftKey = null,
@@ -453,13 +454,18 @@ private fun <T> ComposeSheet(
         if (confirming) {
             AlertDialog(
                 onDismissRequest = { confirming = false },
-                title = { Text(if (draftKey == null) "Discard your changes?" else "Keep this reply as a draft?") },
-                confirmButton = { TextButton(onClick = { confirming = false }) { Text("Keep editing") } },
+                title = {
+                    Text(
+                        if (draftKey == null) tr("Discard your changes?", "放弃所做的更改？")
+                        else tr("Keep this reply as a draft?", "将此回复保存为草稿？"),
+                    )
+                },
+                confirmButton = { TextButton(onClick = { confirming = false }) { Text(tr("Keep editing", "继续编辑")) } },
                 dismissButton = {
                     Row {
-                        TextButton(onClick = { leave(discard = true) }) { Text("Discard", color = cs.error) }
+                        TextButton(onClick = { leave(discard = true) }) { Text(tr("Discard", "放弃"), color = cs.error) }
                         // The text is already saved as you type; an attachment isn't kept.
-                        if (draftKey != null) TextButton(onClick = { leave(discard = false) }) { Text("Save draft") }
+                        if (draftKey != null) TextButton(onClick = { leave(discard = false) }) { Text(tr("Save draft", "保存草稿")) }
                     }
                 },
             )
@@ -474,7 +480,7 @@ private fun <T> ComposeSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 TextButton(onClick = { previewing = !previewing }, enabled = value.text.isNotBlank() || previewing) {
-                    Text(if (previewing) "Edit" else "Preview")
+                    Text(if (previewing) tr("Edit", "编辑") else tr("Preview", "预览"))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -495,7 +501,7 @@ private fun <T> ComposeSheet(
                         },
                     ),
                     lineLimits = TextFieldLineLimits.MultiLine(3, 8),
-                    placeholder = { Text("Markdown supported") },
+                    placeholder = { Text(tr("Markdown supported", "支持 Markdown")) },
                     shape = BloomFieldShape,
                     colors = bloomFieldColors(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -549,7 +555,7 @@ private fun <T> ComposeSheet(
                     Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.size(18.dp))
                 }
                 Spacer(Modifier.size(8.dp))
-                Text(if (busy) "Sending…" else submitLabel)
+                Text(if (busy) tr("Sending…", "正在发送…") else submitLabel)
             }
         }
     }
@@ -604,47 +610,71 @@ private fun PostActionsSheet(post: Post, onComment: (() -> Unit)?, onSort: (susp
             // In a thread: New comment (with the floating button off, Settings › Thread buttons),
             // and Sort comments, also by the comment count (#402), for when that's scrolled away.
             if (onComment != null || onSort != null) MenuGroup {
-                if (onComment != null) act(NewCommentIconOutlined, "New comment") { onComment() }
-                if (onSort != null) act(Icons.AutoMirrored.Rounded.Sort, "Sort comments") { onSort() }
+                if (onComment != null) act(NewCommentIconOutlined, tr("New comment", "发表评论")) { onComment() }
+                if (onSort != null) act(Icons.AutoMirrored.Rounded.Sort, tr("Sort comments", "评论排序")) { onSort() }
             }
             MenuGroup {
-                act(Icons.Outlined.Share, "Share link") {
+                act(Icons.Outlined.Share, tr("Share link", "分享链接")) {
                     // Sharing is a strong interest signal.
                     app.forYou.learner.share(post)
                     app.navigator.share(link, subject = post.title)
                 }
-                act(Icons.AutoMirrored.Outlined.TextSnippet, "Share with title", "Includes the post title above the link") {
+                act(
+                    Icons.AutoMirrored.Outlined.TextSnippet,
+                    tr("Share with title", "连同标题分享"),
+                    tr("Includes the post title above the link", "在链接上方附带帖子标题"),
+                ) {
                     app.forYou.learner.share(post)
                     app.navigator.shareWithTitle(link, post.title)
                 }
                 if (canShareAsMedia(post)) {
-                    act(Icons.Outlined.PermMedia, "Share as media", "The image or video itself, not a link") {
+                    act(
+                        Icons.Outlined.PermMedia,
+                        tr("Share as media", "以媒体文件分享"),
+                        tr("The image or video itself, not a link", "直接分享图片或视频本身，而非链接"),
+                    ) {
                         app.forYou.learner.share(post)
                         shareAsMedia(post)
                     }
                 }
             }
             MenuGroup {
-                act(Icons.Outlined.VisibilityOff, "Hide") { hidePost(post) }
-                act(Icons.Rounded.DoneAll, "Already seen elsewhere", "Mark as read and drop it from your feeds (e.g. read in the Reddit app)") {
+                act(Icons.Outlined.VisibilityOff, tr("Hide", "隐藏")) { hidePost(post) }
+                act(
+                    Icons.Rounded.DoneAll,
+                    tr("Already seen elsewhere", "在其他地方看过"),
+                    tr("Mark as read and drop it from your feeds (e.g. read in the Reddit app)", "标记为已读并从信息流中移除（例如已在 Reddit 应用中看过）"),
+                ) {
                     alreadySeen(post)
                 }
                 if (post.subreddit.isNotEmpty()) {
-                    act(Icons.Rounded.DoNotDisturbOn, "Hide r/${post.subreddit} for 7 days", "From your front page: Home, For You, Best / Hot / New") {
+                    act(
+                        Icons.Rounded.DoNotDisturbOn,
+                        tr("Hide r/${post.subreddit} for 7 days", "隐藏 r/${post.subreddit} 7 天"),
+                        tr("From your front page: Home, For You, Best / Hot / New", "仅在主页信息流隐藏：首页、为你推荐、最佳 / 热门 / 最新"),
+                    ) {
                         hideSubFromHome(post)
                     }
-                    act(Icons.Outlined.FilterAlt, "Filter out r/${post.subreddit}", "From every feed, for good (Settings → Read & hidden → Content filters)") {
+                    act(
+                        Icons.Outlined.FilterAlt,
+                        tr("Filter out r/${post.subreddit}", "屏蔽 r/${post.subreddit}"),
+                        tr("From every feed, for good (Settings → Read & hidden → Content filters)", "从所有信息流中永久过滤（设置 → 已读与隐藏 → 内容过滤）"),
+                    ) {
                         filterOutSub(post)
                     }
                 }
                 // Reddit Home's own "Show fewer posts like this" (recommended posts only).
                 if (post.id in showFewerIds) {
-                    act(Icons.Outlined.ThumbDown, "Show fewer posts like this", "Tells Reddit, like on reddit.com") {
+                    act(
+                        Icons.Outlined.ThumbDown,
+                        tr("Show fewer posts like this", "减少此类帖子推荐"),
+                        tr("Tells Reddit, like on reddit.com", "向 Reddit 反馈，与网页版一致"),
+                    ) {
                         if (app.forYou.redditHome.showFewer(post)) {
                             app.dismissedPosts.add(post.id)
-                            app.navigator.showSnackbar("Reddit will show fewer posts like this")
+                            app.navigator.showSnackbar(tr("Reddit will show fewer posts like this", "Reddit 将减少此类帖子的推荐"))
                         } else {
-                            app.navigator.showSnackbar("Couldn't reach Reddit Home, try again after a refresh")
+                            app.navigator.showSnackbar(tr("Couldn't reach Reddit Home, try again after a refresh", "无法连接 Reddit 首页，请刷新后重试"))
                         }
                     }
                 }
@@ -654,7 +684,7 @@ private fun PostActionsSheet(post: Post, onComment: (() -> Unit)?, onSort: (susp
                 if (!app.settings.value.postDisplay.readToggleOnCard) {
                     act(
                         if (seen) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircleOutline,
-                        if (seen) "Mark as unread" else "Mark as read",
+                        if (seen) tr("Mark as unread", "标为未读") else tr("Mark as read", "标为已读"),
                     ) {
                         if (seen) app.history.removeViewed(post.id) else app.history.markViewed(post)
                     }
@@ -662,88 +692,92 @@ private fun PostActionsSheet(post: Post, onComment: (() -> Unit)?, onSort: (susp
                 // The post's image, gallery or video, without opening it (r/IlayFR).
                 if (com.bennybar.luli_for_reddit.feature.feed.isBrowsableMedia(post)) {
                     val what = when (post.type) {
-                        PostType.VIDEO -> "video"
+                        PostType.VIDEO -> tr("video", "视频")
                         PostType.GIF -> "GIF"
-                        PostType.GALLERY -> if (post.gallery.size > 1) "all ${post.gallery.size} images" else "image"
-                        else -> "image"
+                        PostType.GALLERY -> if (post.gallery.size > 1) tr("all ${post.gallery.size} images", "全部 ${post.gallery.size} 张图片") else tr("image", "图片")
+                        else -> tr("image", "图片")
                     }
-                    act(Icons.Outlined.Download, "Download $what") { com.bennybar.luli_for_reddit.feature.media.downloadPostMedia(post) }
+                    act(Icons.Outlined.Download, tr("Download $what", "下载$what")) { com.bennybar.luli_for_reddit.feature.media.downloadPostMedia(post) }
                 }
                 // Reddit's Save here too (#467): on a post's page the row's bookmark could be pushed
                 // off the edge, and Reddit's own menu has it.
                 if (!anonymousSession()) {
                     val saved = app.postOverrides.effective(post).saved
-                    act(if (saved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder, if (saved) "Unsave" else "Save") {
+                    act(if (saved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder, if (saved) tr("Unsave", "取消收藏") else tr("Save", "收藏")) {
                         com.bennybar.luli_for_reddit.feature.feed.PostActions(post, app.navigator).toggleSave()
                     }
                     // A saved post's reminder, also after the "Saved · Remind me" snackbar has gone.
                     if (saved) {
                         val due = PostReminders.pending.value[post.id]
-                        act(Icons.Outlined.Schedule, if (due == null) "Remind me" else "Reminder", due?.let { PostReminders.whenLabel(app.context, it) }) {
+                        act(Icons.Outlined.Schedule, if (due == null) tr("Remind me", "提醒我") else tr("Reminder", "提醒"), due?.let { PostReminders.whenLabel(app.context, it) }) {
                             PostReminders.manage(post)
                         }
                     }
                 }
                 act(
                     if (savedOffline) Icons.Rounded.OfflinePin else Icons.Outlined.DownloadForOffline,
-                    if (savedOffline) "Remove offline copy" else "Save for offline",
-                    if (savedOffline) null else "Keep it with its comments in Read later",
+                    if (savedOffline) tr("Remove offline copy", "移除离线副本") else tr("Save for offline", "离线保存"),
+                    if (savedOffline) null else tr("Keep it with its comments in Read later", "连同评论保存到“稍后阅读”"),
                 ) {
                     if (savedOffline) {
                         app.offline.remove(post.id)
-                        snack("Removed from Read later")
+                        snack(tr("Removed from Read later", "已从“稍后阅读”移除"))
                     } else {
-                        snack("Saving for offline…")
+                        snack(tr("Saving for offline…", "正在离线保存…"))
                         try {
                             app.offline.save(post)
-                            snack("Saved to Read later")
+                            snack(tr("Saved to Read later", "已保存到“稍后阅读”"))
                         } catch (e: Exception) {
-                            snack("Couldn't save: ${friendlyError(e)}")
+                            snack(tr("Couldn't save: ${friendlyError(e)}", "保存失败：${friendlyError(e)}"))
                         }
                     }
                 }
                 // On its card in the feed; the post's page has its own button.
                 if (onComment == null) {
                     val translated = post.id in PostTranslations.state.value
-                    act(Icons.Outlined.Translate, if (translated) "Show original" else "Translate") { PostTranslations.toggle(post) }
+                    act(Icons.Outlined.Translate, if (translated) tr("Show original", "显示原文") else tr("Translate", "翻译")) { PostTranslations.toggle(post) }
                 }
-                act(Icons.Outlined.ContentCopy, "Copy text") {
+                act(Icons.Outlined.ContentCopy, tr("Copy text", "复制文本")) {
                     copyToClipboard(if (post.isSelf && post.selftext.isNotEmpty()) post.selftext else post.title)
                 }
-                act(Icons.Rounded.Repeat, "Crosspost") { showCrosspostDialog(post) }
+                act(Icons.Rounded.Repeat, tr("Crosspost", "转发")) { showCrosspostDialog(post) }
                 if (!anonymousSession()) {
-                    act(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add r/${post.subreddit} to a custom feed") { showAddToCustomFeed(post.subreddit) }
+                    act(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Add r/${post.subreddit} to a custom feed", "将 r/${post.subreddit} 添加到自定义信息流")) { showAddToCustomFeed(post.subreddit) }
                 }
-                act(Icons.AutoMirrored.Rounded.OpenInNew, "Open in browser") {
+                act(Icons.AutoMirrored.Rounded.OpenInNew, tr("Open in browser", "在浏览器中打开")) {
                     runCatching {
                         app.context.startActivity(externalViewIntent(app.context, Uri.parse(link)))
-                    }.onFailure { snack("No app can open this link.") }
+                    }.onFailure { snack(tr("No app can open this link.", "没有可打开此链接的应用。")) }
                 }
             }
             MenuGroup {
-                act(Icons.Outlined.Flag, "Report") { showReportDialog(post.fullname, post.subreddit) }
-                if (post.author != "[deleted]") act(Icons.Outlined.Palette, "Colour ${userName(post.author)}") { com.bennybar.luli_for_reddit.ui.pickUserColor(post.author) } // #407
+                act(Icons.Outlined.Flag, tr("Report", "举报")) { showReportDialog(post.fullname, post.subreddit) }
+                if (post.author != "[deleted]") act(Icons.Outlined.Palette, tr("Colour ${userName(post.author)}", "为 ${userName(post.author)} 设置颜色")) { com.bennybar.luli_for_reddit.ui.pickUserColor(post.author) } // #407
                 // Not yourself, and not nobody.
                 if (post.author != "[deleted]" && !post.author.equals(app.session.username, ignoreCase = true)) {
-                    act(Icons.Rounded.Block, "Block ${userName(post.author)}") { confirmBlockUser(post.author) }
+                    act(Icons.Rounded.Block, tr("Block ${userName(post.author)}", "拉黑 ${userName(post.author)}")) { confirmBlockUser(post.author) }
                 }
             }
             if (post.canModPost) {
-                MenuLabel("Moderate")
+                MenuLabel(tr("Moderate", "版主操作"))
                 MenuGroup {
-                    act(Icons.Outlined.CheckCircleOutline, "Approve") { modAction("Approved") { it.modApprove(post.fullname) } }
-                    act(Icons.Rounded.Block, "Remove") { modAction("Removed") { it.modRemove(post.fullname) } }
-                    act(Icons.Outlined.ReportGmailerrorred, "Remove as spam") {
-                        modAction("Removed as spam") { it.modRemove(post.fullname, spam = true) }
+                    act(Icons.Outlined.CheckCircleOutline, tr("Approve", "批准")) { modAction(tr("Approved", "已批准")) { it.modApprove(post.fullname) } }
+                    act(Icons.Rounded.Block, tr("Remove", "移除")) { modAction(tr("Removed", "已被移除")) { it.modRemove(post.fullname) } }
+                    act(Icons.Outlined.ReportGmailerrorred, tr("Remove as spam", "作为垃圾内容移除")) {
+                        modAction(tr("Removed as spam", "已作为垃圾内容移除")) { it.modRemove(post.fullname, spam = true) }
                     }
                     act(
                         if (post.locked) Icons.Rounded.LockOpen else Icons.Outlined.Lock,
-                        if (post.locked) "Unlock" else "Lock",
-                    ) { modAction(if (post.locked) "Unlocked" else "Locked") { it.modLock(post.fullname, !post.locked) } }
+                        if (post.locked) tr("Unlock", "解锁") else tr("Lock", "锁定"),
+                    ) { modAction(if (post.locked) tr("Unlocked", "已解锁") else tr("Locked", "已锁定")) { it.modLock(post.fullname, !post.locked) } }
                 }
             }
             MenuGroup {
-                act(Icons.Rounded.AutoAwesome, "Tune For You", "Why it's here · more or less like it · mute r/${post.subreddit}") {
+                act(
+                    Icons.Rounded.AutoAwesome,
+                    tr("Tune For You", "调整“为你推荐”"),
+                    tr("Why it's here · more or less like it · mute r/${post.subreddit}", "推荐原因 · 增多或减少此类 · 屏蔽 r/${post.subreddit}"),
+                ) {
                     showTuneSheet(post)
                 }
             }
@@ -759,8 +793,11 @@ suspend fun modAction(doneMsg: String, action: suspend (RedditRepository) -> Uni
         return true
     } catch (e: RedditApiException) {
         snack(
-            if (e.statusCode == 403) "Reddit refused that. If you moderate this community, " +
-                "sign out and back in so Ilay can request moderator permission."
+            if (e.statusCode == 403) tr(
+                "Reddit refused that. If you moderate this community, " +
+                    "sign out and back in so Ilay can request moderator permission.",
+                "Reddit 拒绝了此操作。如果你是该社区版主，请退出并重新登录，以便 Ilay 请求版主权限。",
+            )
             else friendlyError(e),
         )
     } catch (e: Exception) {
@@ -779,7 +816,7 @@ fun alreadySeen(post: Post) {
     val wasRead = post.id in app.history.ids.value
     app.history.markViewed(post)
     app.hiddenPosts.add(post.id)
-    app.navigator.showSnackbar("Marked as seen", actionLabel = "Undo") {
+    app.navigator.showSnackbar(tr("Marked as seen", "已标为看过"), actionLabel = tr("Undo", "撤销")) {
         app.hiddenPosts.remove(post.id)
         if (!wasRead) app.history.removeViewed(post.id)
     }
@@ -791,24 +828,24 @@ suspend fun hidePost(post: Post) {
     try {
         repo.setHidden(post.fullname, true)
         app.forYou.learner.hidePost(post) // a clear "not for me"
-        app.navigator.showSnackbar("Post hidden", actionLabel = "Undo") {
+        app.navigator.showSnackbar(tr("Post hidden", "帖子已隐藏"), actionLabel = tr("Undo", "撤销")) {
             app.hiddenPosts.remove(post.id)
             app.forYou.learner.hidePost(post, undo = true)
             app.scope.launch { runCatching { repo.setHidden(post.fullname, false) } } // best effort
         }
     } catch (e: Exception) {
         app.hiddenPosts.remove(post.id)
-        snack("Couldn't hide: ${friendlyError(e)}")
+        snack(tr("Couldn't hide: ${friendlyError(e)}", "隐藏失败：${friendlyError(e)}"))
     }
 }
 
-private val reportReasons = listOf(
-    "Spam",
-    "Harassment or bullying",
-    "Hate speech",
-    "Violence or threats",
-    "Misinformation",
-    "Breaks subreddit rules",
+private fun reportReasons(): List<Pair<String, String>> = listOf(
+    "Spam" to tr("Spam", "垃圾内容"),
+    "Harassment or bullying" to tr("Harassment or bullying", "骚扰或欺凌"),
+    "Hate speech" to tr("Hate speech", "仇恨言论"),
+    "Violence or threats" to tr("Violence or threats", "暴力或威胁"),
+    "Misinformation" to tr("Misinformation", "虚假信息"),
+    "Breaks subreddit rules" to tr("Breaks subreddit rules", "违反社区版规"),
 )
 
 /** Report dialog: preset reasons or a custom one. Works for posts and comments. */
@@ -830,7 +867,7 @@ suspend fun showReportDialog(fullname: String, subreddit: String? = null, send: 
             }
         }
         @Composable
-        fun reasonRow(r: String, rule: Boolean) {
+        fun reasonRow(r: String, rule: Boolean, label: String = r) {
             val choice = r to rule
             Row(
                 Modifier
@@ -841,12 +878,12 @@ suspend fun showReportDialog(fullname: String, subreddit: String? = null, send: 
             ) {
                 RadioButton(selected = selected == choice, onClick = null)
                 Spacer(Modifier.size(12.dp))
-                Text(r, style = MaterialTheme.typography.bodyMedium)
+                Text(label, style = MaterialTheme.typography.bodyMedium)
             }
         }
         AlertDialog(
             onDismissRequest = { done(null) },
-            title = { Text("Report") },
+            title = { Text(tr("Report", "举报")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (sub != null) {
@@ -855,21 +892,21 @@ suspend fun showReportDialog(fullname: String, subreddit: String? = null, send: 
                             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.size(12.dp))
-                                Text("Loading r/$sub rules…", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Loading r/$sub rules…", "正在加载 r/$sub 版规…"), style = MaterialTheme.typography.bodySmall)
                             }
                         } else if (rules.isNotEmpty()) {
-                            Text("r/$sub rules", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp))
+                            Text(tr("r/$sub rules", "r/$sub 版规"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp))
                             for (r in rules) reasonRow(r.shortName, rule = true)
                             Spacer(Modifier.height(8.dp))
-                            Text("Reddit rules", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp))
+                            Text(tr("Reddit rules", "Reddit 规则"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 4.dp))
                         }
                     }
-                    for (r in reportReasons) reasonRow(r, rule = false)
+                    for ((key, label) in reportReasons()) reasonRow(key, rule = false, label = label)
                     Spacer(Modifier.height(8.dp))
                     TextField(
                         value = custom,
                         onValueChange = { custom = it; selected = null },
-                        placeholder = { Text("Other reason (optional)") },
+                        placeholder = { Text(tr("Other reason (optional)", "其他原因（可选）")) },
                         shape = BloomFieldShape,
                         colors = bloomFieldColors(),
                         modifier = Modifier.fillMaxWidth(),
@@ -877,9 +914,9 @@ suspend fun showReportDialog(fullname: String, subreddit: String? = null, send: 
                 }
             },
             confirmButton = {
-                Button(onClick = { (custom.trim().ifEmpty { null }?.let { it to false } ?: selected)?.let(done) }) { Text("Report") }
+                Button(onClick = { (custom.trim().ifEmpty { null }?.let { it to false } ?: selected)?.let(done) }) { Text(tr("Report", "举报")) }
             },
-            dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
         )
     } ?: return
     val (reason, subRule) = picked
@@ -890,12 +927,12 @@ suspend fun showReportDialog(fullname: String, subreddit: String? = null, send: 
             // mods may remove it anyway. Local only: Reddit's hide isn't called.
             val id = fullname.removePrefix("t3_")
             app.hiddenPosts.add(id)
-            app.navigator.showSnackbar("Reported, and hidden from your feeds", actionLabel = "Undo") { app.hiddenPosts.remove(id) }
+            app.navigator.showSnackbar(tr("Reported, and hidden from your feeds", "已举报，并从信息流中隐藏"), actionLabel = tr("Undo", "撤销")) { app.hiddenPosts.remove(id) }
         } else {
-            snack("Reported. Thanks.")
+            snack(tr("Reported. Thanks.", "已举报，感谢反馈。"))
         }
     } catch (e: Exception) {
-        snack("Could not report: ${errorText(e)}")
+        snack(tr("Could not report: ${errorText(e)}", "举报失败：${errorText(e)}"))
     }
 }
 
@@ -910,13 +947,13 @@ private suspend fun showCrosspostDialog(post: Post) {
             var title by remember { mutableStateOf(typed.second) }
             AlertDialog(
                 onDismissRequest = { done(null) },
-                title = { Text("Crosspost") },
+                title = { Text(tr("Crosspost", "转发")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextField(
                             value = sr,
                             onValueChange = { sr = it },
-                            label = { Text("Subreddit") },
+                            label = { Text(tr("Subreddit", "社区")) },
                             prefix = { Text("r/") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -927,7 +964,7 @@ private suspend fun showCrosspostDialog(post: Post) {
                         TextField(
                             value = title,
                             onValueChange = { title = it },
-                            label = { Text("Title") },
+                            label = { Text(tr("Title", "标题")) },
                             minLines = 1,
                             maxLines = 2,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -940,9 +977,9 @@ private suspend fun showCrosspostDialog(post: Post) {
                 },
                 confirmButton = {
                     val s = sr.trim().removePrefix("r/")
-                    Button(onClick = { done(s to title.trim()) }, enabled = s.isNotEmpty() && title.isNotBlank()) { Text("Post") }
+                    Button(onClick = { done(s to title.trim()) }, enabled = s.isNotEmpty() && title.isNotBlank()) { Text(tr("Post", "发布")) }
                 },
-                dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
             )
         } ?: return
         typed = result
@@ -952,7 +989,7 @@ private suspend fun showCrosspostDialog(post: Post) {
             app.navigator.push(Route.Post(srName, id))
             return
         } catch (e: Exception) {
-            failed = "Crosspost failed: ${errorText(e)}"
+            failed = tr("Crosspost failed: ${errorText(e)}", "转发失败：${errorText(e)}")
         }
     }
 }
@@ -963,15 +1000,18 @@ suspend fun confirmBlockUser(username: String) {
     val ok = Overlays.show<Boolean> { done ->
         AlertDialog(
             onDismissRequest = { done(false) },
-            title = { Text("Block u/$username?") },
+            title = { Text(tr("Block u/$username?", "拉黑 u/$username？")) },
             text = {
                 Text(
-                    "You won't see their posts, comments, or messages anymore. You can " +
-                        "unblock them later on their profile.",
+                    tr(
+                        "You won't see their posts, comments, or messages anymore. You can " +
+                            "unblock them later on their profile.",
+                        "你将不再看到对方的帖子、评论或私信。之后可在其个人主页取消拉黑。",
+                    ),
                 )
             },
-            confirmButton = { Button(onClick = { done(true) }) { Text("Block") } },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Cancel") } },
+            confirmButton = { Button(onClick = { done(true) }) { Text(tr("Block", "拉黑")) } },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Cancel", "取消")) } },
         )
     }
     if (ok != true) return
@@ -979,9 +1019,9 @@ suspend fun confirmBlockUser(username: String) {
         app.repository.blockUser(username)
         // Their comments and posts go at once (#453), not at the next sync.
         app.contentFilters.add("blocked", username)
-        snack("Blocked u/$username")
+        snack(tr("Blocked u/$username", "已拉黑 u/$username"))
     } catch (e: Exception) {
-        snack("Could not block: ${errorText(e)}")
+        snack(tr("Could not block: ${errorText(e)}", "拉黑失败：${errorText(e)}"))
     }
 }
 
@@ -990,23 +1030,31 @@ suspend fun unblockUser(username: String) {
     try {
         app.repository.unblockUser(username)
         app.contentFilters.remove("blocked", username.lowercase())
-        snack("Unblocked ${userName(username)}")
+        snack(tr("Unblocked ${userName(username)}", "已取消拉黑 ${userName(username)}"))
     } catch (e: Exception) {
-        snack("Could not unblock: ${errorText(e)}")
+        snack(tr("Could not unblock: ${errorText(e)}", "取消拉黑失败：${errorText(e)}"))
     }
 }
 
 /** "Delete [what]? This cannot be undone." */
-suspend fun confirmDelete(what: String): Boolean =
-    Overlays.show<Boolean> { done ->
+suspend fun confirmDelete(what: String): Boolean {
+    val target = when (what) {
+        "comment" -> tr("comment", "评论")
+        "post" -> tr("post", "帖子")
+        "message" -> tr("message", "私信")
+        "conversation" -> tr("conversation", "对话")
+        else -> tr(what)
+    }
+    return Overlays.show<Boolean> { done ->
         AlertDialog(
             onDismissRequest = { done(false) },
-            title = { Text("Delete $what?") },
-            text = { Text("This cannot be undone.") },
-            confirmButton = { Button(onClick = { done(true) }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Cancel") } },
+            title = { Text(tr("Delete $what?", "确定删除此${target}吗？")) },
+            text = { Text(tr("This cannot be undone.", "此操作无法撤销。")) },
+            confirmButton = { Button(onClick = { done(true) }) { Text(tr("Delete", "删除")) } },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Cancel", "取消")) } },
         )
     } == true
+}
 
 /** Browsing without an account: account-only actions are left out. */
 private fun anonymousSession(): Boolean =

@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.settings.ColorChoice
 import com.bennybar.luli_for_reddit.settings.PaletteStyle
@@ -101,8 +102,8 @@ fun ThemeColorsScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Theme & colours") },
-                navigationIcon = { IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                title = { Text(tr("Theme & colours", "主题与颜色")) },
+                navigationIcon = { IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) } },
             )
         },
     ) { padding ->
@@ -135,9 +136,9 @@ fun ThemeModeControls() {
     val s by app.settings.state.collectAsStateWithLifecycle()
     val ctrl = app.settings
     Column(Modifier.padding(horizontal = 16.dp)) {
-        Heading("Mode")
+        Heading(tr("Mode", "模式"))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            val modes = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark")
+            val modes = listOf(ThemeMode.SYSTEM to tr("System", "跟随系统"), ThemeMode.LIGHT to tr("Light", "浅色"), ThemeMode.DARK to tr("Dark", "深色"))
             modes.forEachIndexed { i, (mode, label) ->
                 SegmentedButton(
                     selected = s.themeMode == mode,
@@ -146,8 +147,8 @@ fun ThemeModeControls() {
                 ) { Text(label) }
             }
         }
-        SwitchTile("AMOLED black", AMOLED_SUBTITLE, Icons.Rounded.DarkMode, s.amoled, onChange = ctrl::setAmoled)
-        SwitchTile("Different colours in dark mode", SEPARATE_DARK_SUBTITLE, Icons.Rounded.Contrast, s.separateDarkColors, onChange = ctrl::setSeparateDarkColors)
+        SwitchTile(tr("AMOLED black", "AMOLED 纯黑"), tr(AMOLED_SUBTITLE, "深色模式下使用纯黑背景"), Icons.Rounded.DarkMode, s.amoled, onChange = ctrl::setAmoled)
+        SwitchTile(tr("Different colours in dark mode", "深色模式使用独立配色"), tr(SEPARATE_DARK_SUBTITLE, "单独设置深色模式配色，例如浅色用壁纸取色，深色用单色风格"), Icons.Rounded.Contrast, s.separateDarkColors, onChange = ctrl::setSeparateDarkColors)
     }
 }
 
@@ -170,8 +171,8 @@ internal class ColourTarget(
     val setCustom: (Long) -> Unit,
     val setStyle: (PaletteStyle) -> Unit,
 ) {
-    val accentHeading get() = if (!separate) "Accent colour" else if (editing) "Dark mode accent" else "Light mode accent"
-    val paletteHeading get() = if (!separate) "Palette style" else if (editing) "Dark mode palette style" else "Light mode palette style"
+    val accentHeading get() = if (!separate) tr("Accent colour", "强调色") else if (editing) tr("Dark mode accent", "深色模式强调色") else tr("Light mode accent", "浅色模式强调色")
+    val paletteHeading get() = if (!separate) tr("Palette style", "配色风格") else if (editing) tr("Dark mode palette style", "深色模式配色风格") else tr("Light mode palette style", "浅色模式配色风格")
 }
 
 @Composable
@@ -212,7 +213,7 @@ fun ThemeAccentControls(editingDark: MutableState<Boolean?>) {
         if (t.separate) {
             // Which mode the accent and palette below are for.
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                listOf(false to "Light mode", true to "Dark mode").forEachIndexed { i, (isDark, label) ->
+                listOf(false to tr("Light mode", "浅色模式"), true to tr("Dark mode", "深色模式")).forEachIndexed { i, (isDark, label) ->
                     SegmentedButton(
                         selected = t.editing == isDark,
                         onClick = { editingDark.value = isDark },
@@ -222,7 +223,7 @@ fun ThemeAccentControls(editingDark: MutableState<Boolean?>) {
             }
         }
         Heading(t.accentHeading)
-        SwitchTile("Wallpaper colours", WALLPAPER_SUBTITLE, Icons.Rounded.Wallpaper, t.choice.useDynamicColor, onChange = t.setDynamic)
+        SwitchTile(tr("Wallpaper colours", "壁纸取色"), tr(WALLPAPER_SUBTITLE, "从系统壁纸中提取配色"), Icons.Rounded.Wallpaper, t.choice.useDynamicColor, onChange = t.setDynamic)
         if (!t.choice.useDynamicColor) ThemeAccentSwatches(editingDark, Modifier.padding(top = 4.dp))
         Heading(t.paletteHeading)
         ThemePaletteRow(editingDark)
@@ -256,13 +257,13 @@ fun ThemeAccentSwatches(editingDark: MutableState<Boolean?>, modifier: Modifier 
             if (custom != null) {
                 Box(contentAlignment = Alignment.Center) {
                     SchemeSwatch(custom, t.swatchDark, choice.paletteStyle, selected = customSelected, onClick = pick)
-                    if (!customSelected) Icon(Icons.Rounded.Colorize, "Custom colour", tint = Color.White)
+                    if (!customSelected) Icon(Icons.Rounded.Colorize, tr("Custom colour", "自定义颜色"), tint = Color.White)
                 }
             } else {
                 Box(
                     Modifier.size(56.dp).clip(CircleShape).background(cs.surfaceContainerHighest).clickable(onClick = pick),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Colorize, "Custom colour") }
+                ) { Icon(Icons.Rounded.Colorize, tr("Custom colour", "自定义颜色")) }
             }
         }
         HexField(choice.seedColor) { t.setCustom(it) }
@@ -275,7 +276,10 @@ fun ThemePaletteRow(editingDark: MutableState<Boolean?>) {
     val t = colourTarget(editingDark)
     Column {
         Text(
-            "How the colour spreads through the app, as in Android's own wallpaper styles.",
+            tr(
+                "How the colour spreads through the app, as in Android's own wallpaper styles.",
+                "颜色在应用界面中的分布方式，与 Android 系统壁纸配色风格一致。",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -343,7 +347,7 @@ private fun HexField(seed: Long, onColor: (Long) -> Unit) {
             text = v.take(7)
             parseHex(text)?.let { if (it != seed) onColor(it) }
         },
-        label = { Text("Hex colour") },
+        label = { Text(tr("Hex colour", "十六进制颜色")) },
         singleLine = true,
         isError = text.length == 7 && parseHex(text) == null,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -377,7 +381,7 @@ private fun ThemePreview() {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("r/earthporn", style = MaterialTheme.typography.labelLarge)
-                Text("5h", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                Text(tr("5h", "5小时前"), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -388,7 +392,7 @@ private fun ThemePreview() {
             )
         }
         Spacer(Modifier.height(10.dp))
-        Text("Morning fog over the lake, after a week of rain", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Morning fog over the lake, after a week of rain", "一场雨后，晨雾笼罩的湖面"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(72.dp).background(cs.secondaryContainer, RoundedCornerShape(16.dp)))
         Spacer(Modifier.height(12.dp))
@@ -398,7 +402,7 @@ private fun ThemePreview() {
                 Spacer(Modifier.width(4.dp))
                 Text("4.2k")
             }
-            FilledTonalButton(onClick = {}) { Text("Comments") }
+            FilledTonalButton(onClick = {}) { Text(tr("Comments", "评论")) }
         }
     }
 }
@@ -406,13 +410,13 @@ private fun ThemePreview() {
 /** "Follow system · Lavender · Tonal spot": the Settings row's summary. */
 internal fun themeSummary(s: Settings): String {
     val mode = when (s.themeMode) {
-        ThemeMode.SYSTEM -> "Follow system"
-        ThemeMode.LIGHT -> "Light"
-        ThemeMode.DARK -> "Dark"
+        ThemeMode.SYSTEM -> tr("Follow system", "跟随系统")
+        ThemeMode.LIGHT -> tr("Light", "浅色")
+        ThemeMode.DARK -> tr("Dark", "深色")
     }
     fun colours(c: ColorChoice) =
-        "${if (c.useDynamicColor) "Wallpaper colours" else "#%06X".format(c.seedColor and 0xFFFFFF)} · ${c.paletteStyle.label}"
+        "${if (c.useDynamicColor) tr("Wallpaper colours", "壁纸取色") else "#%06X".format(c.seedColor and 0xFFFFFF)} · ${c.paletteStyle.label}"
     val light = colours(s.colorChoice(false))
     // Dark mode's own colours (#356) after light mode's.
-    return if (s.separateDarkColors) "$mode · $light · Dark: ${colours(s.colorChoice(true))}" else "$mode · $light"
+    return if (s.separateDarkColors) "$mode · $light · ${tr("Dark", "深色")}: ${colours(s.colorChoice(true))}" else "$mode · $light"
 }

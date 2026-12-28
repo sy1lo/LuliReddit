@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
 
@@ -120,7 +121,7 @@ fun SideBarButton(modifier: Modifier = Modifier) {
         // the lines' far ends pinch together, their near ends spread, and the whole tilts,
         // as if pushed at its far side. Drawn, not an icon, so each line can move; the
         // progress is read as it draws, so the drag doesn't recompose.
-        Canvas(Modifier.size(24.dp).semantics { contentDescription = "Open menu" }) {
+        Canvas(Modifier.size(24.dp).semantics { contentDescription = tr("Open menu", "打开菜单") }) {
             val p = progress().coerceIn(0f, 1f)
             val u = size.width / 24f // the icon's 24-unit grid
             withTransform({
@@ -145,5 +146,5 @@ fun SideBarButton(modifier: Modifier = Modifier) {
 @Composable
 fun SettingsButton() {
     val nav = LocalNavigator.current
-    IconButton(onClick = { nav.push(Route.Settings) }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Outlined.Settings, "Settings") }
+    IconButton(onClick = { nav.push(Route.Settings) }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Outlined.Settings, tr("Settings", "设置")) }
 }

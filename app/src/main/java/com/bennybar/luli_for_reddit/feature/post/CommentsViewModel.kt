@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.Analytics
 import com.bennybar.luli_for_reddit.core.Translate
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.data.COMMENT_SORTS
 import com.bennybar.luli_for_reddit.data.GQL_MORE
 import com.bennybar.luli_for_reddit.model.Comment
@@ -268,7 +269,11 @@ class CommentsViewModel(
                     // A failed refresh keeps the thread (and its collapsed
                     // comments) readable; the error screen is for nothing loaded.
                     _state.update { it.copy(refreshing = false) }
-                    app.navigatorOrNull?.showSnackbar("Couldn't refresh: ${friendlyError(e)}", actionLabel = "Retry", onAction = ::refresh)
+                    app.navigatorOrNull?.showSnackbar(
+                        tr("Couldn't refresh: ${friendlyError(e)}", "刷新失败：${friendlyError(e)}"),
+                        actionLabel = tr("Retry", "重试"),
+                        onAction = ::refresh,
+                    )
                 } else {
                     _state.value = ThreadUiState(thread = null, loading = false, error = e, sort = sort)
                 }
@@ -331,7 +336,7 @@ class CommentsViewModel(
             } catch (e: Exception) {
                 if (wanted != to) return@launch
                 _state.update { it.copy(translating = false) }
-                app.navigatorOrNull?.showSnackbar("Couldn't translate: ${e.message}")
+                app.navigatorOrNull?.showSnackbar(tr("Couldn't translate: ${e.message}", "翻译失败：${e.message}"))
                 return@launch
             }
             if (out != null) {
@@ -371,7 +376,7 @@ class CommentsViewModel(
         viewModelScope.launch {
             val ctx = app.context
             val from = Translate.detect(ctx, c.body) ?: language
-            if (from == null) return@launch snack("Couldn't tell which language this comment is in")
+            if (from == null) return@launch snack(tr("Couldn't tell which language this comment is in", "无法识别该评论的语言"))
             val targets = Translate.targets(ctx, from)
             val to = when (targets.size) {
                 0 -> return@launch snack(Translate.noTargets(from))
@@ -383,9 +388,9 @@ class CommentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                return@launch snack("Couldn't translate: ${e.message}")
+                return@launch snack(tr("Couldn't translate: ${e.message}", "翻译失败：${e.message}"))
             }
-            if (out == null) return@launch snack("Couldn't translate this comment")
+            if (out == null) return@launch snack(tr("Couldn't translate this comment", "无法翻译该评论"))
             _state.update { it.copy(commentTranslations = it.commentTranslations + (fullname to out)) }
         }
     }
@@ -540,7 +545,7 @@ class CommentsViewModel(
                 throw e
             } catch (e: Exception) {
                 edit { it.copy(loadingMore = it.loadingMore - moreNode.fullname) }
-                app.navigatorOrNull?.showSnackbar("Couldn't load more replies: ${friendlyError(e)}")
+                app.navigatorOrNull?.showSnackbar(tr("Couldn't load more replies: ${friendlyError(e)}", "加载更多回复失败：${friendlyError(e)}"))
             }
         }
     }

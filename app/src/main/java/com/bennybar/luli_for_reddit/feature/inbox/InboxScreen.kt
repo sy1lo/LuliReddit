@@ -107,6 +107,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.auth.SessionState
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.auth.BloomCard
 import com.bennybar.luli_for_reddit.model.InboxItem
 import com.bennybar.luli_for_reddit.model.InboxKind
@@ -162,13 +163,13 @@ fun InboxScreen(
         scrolledContainerColor = MaterialTheme.colorScheme.surface,
     )
     val title: @Composable () -> Unit = {
-        Text("Inbox", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+        Text(tr("Inbox", "收件箱"), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
     }
 
     if (anonymous) {
         Scaffold(Modifier.statusBarsPadding(), topBar = { TopAppBar(title = title, navigationIcon = { SideBarButton() }, colors = appBarColors) }) { padding ->
             Box(Modifier.padding(padding)) {
-                SignInPrompt("Sign in to see your messages, replies and mentions.")
+                SignInPrompt(tr("Sign in to see your messages, replies and mentions.", "登录后查看你的私信、回复和提及。"))
             }
         }
         return
@@ -178,7 +179,7 @@ fun InboxScreen(
     val webSignIn = rememberWebSignIn()
     // One row of chips (#246), each a page you can also swipe to: what were the tabs and,
     // under All, a second row of filters ("Messages" was in both).
-    val pages = if (webSignIn) INBOX_PAGES + InboxPage("Reddit", REDDIT_TAB) else INBOX_PAGES
+    val pages = if (webSignIn) INBOX_PAGES + InboxPage("reddit", { "Reddit" }, REDDIT_TAB) else INBOX_PAGES
     val pager = rememberPagerState { pages.size }
     val lists = pages.map { rememberLazyListState() }
     val scope = rememberCoroutineScope()
@@ -229,11 +230,11 @@ fun InboxScreen(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val barActions: @Composable RowScope.() -> Unit = {
         if (onShowProfile != null) {
-            IconButton(onClick = onShowProfile) { Icon(Icons.Outlined.AccountCircle, "Profile") }
+            IconButton(onClick = onShowProfile) { Icon(Icons.Outlined.AccountCircle, tr("Profile", "个人资料")) }
         }
         if (webSignIn) {
-            IconButton(onClick = { nav.push(Route.RedditWeb(RedditWeb.CHAT, "Chat")) }) {
-                Icon(Icons.AutoMirrored.Outlined.Chat, "Reddit Chat")
+            IconButton(onClick = { nav.push(Route.RedditWeb(RedditWeb.CHAT, tr("Chat", "聊天"))) }) {
+                Icon(Icons.AutoMirrored.Outlined.Chat, tr("Reddit Chat", "Reddit 聊天"))
             }
         }
         // Reddit's notifications are read-only here: nothing to mark.
@@ -243,19 +244,19 @@ fun InboxScreen(
                 val ok = Overlays.show<Boolean> { done ->
                     AlertDialog(
                         onDismissRequest = { done(false) },
-                        title = { Text("Mark everything in your inbox as read?") },
-                        confirmButton = { Button(onClick = { done(true) }) { Text("Mark all read") } },
-                        dismissButton = { TextButton(onClick = { done(false) }) { Text("Cancel") } },
+                        title = { Text(tr("Mark everything in your inbox as read?", "将收件箱中的所有内容标为已读？")) },
+                        confirmButton = { Button(onClick = { done(true) }) { Text(tr("Mark all read", "全部标为已读")) } },
+                        dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Cancel", "取消")) } },
                     )
                 }
                 if (ok != true) return@launch
                 try {
                     app.inbox.markAllRead(pages[pager.currentPage].where)
                 } catch (e: Exception) {
-                    nav.showSnackbar("Couldn't mark all read: ${friendlyError(e)}")
+                    nav.showSnackbar(tr("Couldn't mark all read: ${friendlyError(e)}", "无法全部标为已读：${friendlyError(e)}"))
                 }
             }
-        }) { Icon(Icons.Outlined.MarkEmailRead, "Mark all read") }
+        }) { Icon(Icons.Outlined.MarkEmailRead, tr("Mark all read", "全部标为已读")) }
         // The side bar always has Settings (#145).
         if (openSideBar == null) SettingsButton()
     }
@@ -263,7 +264,7 @@ fun InboxScreen(
         floatingActionButton = {
             CollapsingFab(
                 Icons.Rounded.Edit,
-                "New message",
+                tr("New message", "新私信"),
                 fab.expanded,
                 onClick = { nav.push(Route.ComposeMessage()) },
                 // Over the home shell's floating nav, down with it as it hides (the
@@ -333,15 +334,15 @@ fun InboxScreen(
                 if (pushed) {
                     // A page of its own: its title, with ← (no search bar: that's the tabs').
                     CollapsingTitleBar(
-                        collapsing, "Inbox", hasNavigation = true, underStatusBar = false,
+                        collapsing, tr("Inbox", "收件箱"), hasNavigation = true, underStatusBar = false,
                         navigation = {
-                            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                         },
                         actions = barActions,
                     )
                 } else if (!expandable) {
                     TabSearchBar(
-                        "Search Reddit", onSearch = { nav.push(Route.Search()) },
+                        tr("Search Reddit", "搜索 Reddit"), onSearch = { nav.push(Route.Search()) },
                         // As on the other tabs (#295): the field grows out of it, only while shown.
                         searchModifier = if (selected) Modifier.searchMorphSource() else Modifier,
                         textModifier = if (selected) Modifier.searchMorphSourceText() else Modifier,
@@ -350,7 +351,7 @@ fun InboxScreen(
                 } else {
                     // Expandable: the big title that folds into the bar as the list scrolls.
                     CollapsingTitleBar(
-                        collapsing, "Inbox", hasNavigation = openSideBar != null, underStatusBar = false,
+                        collapsing, tr("Inbox", "收件箱"), hasNavigation = openSideBar != null, underStatusBar = false,
                         navigation = { SideBarButton() }, actions = barActions,
                     )
                 }
@@ -365,7 +366,7 @@ fun InboxScreen(
 }
 
 /** A chip of Inbox's row (#246): Reddit's [where] list, only its [kinds] when set. */
-private data class InboxPage(val label: String, val where: String, val kinds: Set<InboxKind>? = null)
+private data class InboxPage(val id: String, val label: () -> String, val where: String, val kinds: Set<InboxKind>? = null)
 
 /**
  * All, Unread, Replies, Mentions, Messages. Replies are All's comment and post
@@ -373,11 +374,11 @@ private data class InboxPage(val label: String, val where: String, val kinds: Se
  * No Sent (#340): Messages' chats already show what you sent, with the replies.
  */
 private val INBOX_PAGES = listOf(
-    InboxPage("All", "inbox"),
-    InboxPage("Unread", "unread"),
-    InboxPage("Replies", "inbox", setOf(InboxKind.COMMENT_REPLY, InboxKind.POST_REPLY)),
-    InboxPage("Mentions", "mentions"),
-    InboxPage("Messages", "messages"),
+    InboxPage("all", { tr("All", "全部") }, "inbox"),
+    InboxPage("unread", { tr("Unread", "未读") }, "unread"),
+    InboxPage("replies", { tr("Replies", "回复") }, "inbox", setOf(InboxKind.COMMENT_REPLY, InboxKind.POST_REPLY)),
+    InboxPage("mentions", { tr("Mentions", "提及") }, "mentions"),
+    InboxPage("messages", { tr("Messages", "私信") }, "messages"),
 )
 
 /** The chips, the one picked kept in view as you swipe between them. */
@@ -398,8 +399,8 @@ private fun InboxChips(
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        itemsIndexed(pages, key = { _, p -> p.label }) { i, p ->
-            FeedChip(if (p.where == "unread" && unread > 0) "Unread · $unread" else p.label, i == current, outline = outline) { onPick(i) }
+        itemsIndexed(pages, key = { _, p -> p.id }) { i, p ->
+            FeedChip(if (p.where == "unread" && unread > 0) tr("Unread · $unread", "未读 · $unread") else p.label(), i == current, outline = outline) { onPick(i) }
         }
     }
 }
@@ -460,7 +461,7 @@ private fun InboxList(page: InboxPage, listState: LazyListState, top: Dp) {
                 state.error != null -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top)) {
                     item {
                         Text(
-                            "Could not load inbox.\n${friendlyError(state.error)}",
+                            tr("Could not load inbox.\n${friendlyError(state.error)}", "无法加载收件箱。\n${friendlyError(state.error)}"),
                             Modifier.fillMaxWidth().padding(32.dp),
                             textAlign = TextAlign.Center,
                         )
@@ -472,14 +473,14 @@ private fun InboxList(page: InboxPage, listState: LazyListState, top: Dp) {
                                     app.inbox.refreshAndWait(where)
                                     refreshing = false
                                 }
-                            }) { Text("Retry") }
+                            }) { Text(tr("Retry", "重试")) }
                         }
                     }
                 }
                 items.isEmpty() -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top)) {
                     item {
                         Spacer(Modifier.height(120.dp))
-                        Text("Nothing here", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                        Text(tr("Nothing here", "这里什么也没有"), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
                 }
                 else -> {
@@ -593,7 +594,7 @@ private fun SwipeableInboxRow(item: InboxItem, icons: Map<String, String>, me: S
         // Deleting can't be undone, so the swipe asks first.
         if (item.isMessage) {
             SwipeSpec(Icons.Outlined.DeleteOutline, cs.error) {
-                app.scope.launch { if (confirmDelete("message")) app.inbox.deleteMessage(item.fullname) }
+                app.scope.launch { if (confirmDelete(tr("message", "私信"))) app.inbox.deleteMessage(item.fullname) }
             }
         } else null
     }
@@ -616,14 +617,14 @@ private fun InboxRow(item: InboxItem, icons: Map<String, String>, me: String, on
     val who = if (mine) item.dest?.removePrefix("#") ?: item.author else item.author
     LaunchedEffect(item.fullname) { if (!mine) app.authorAvatars.want(item.author, item.authorFullname) }
     val action = when {
-        mine -> "You wrote to ${if (toSub) subredditName(who) else userName(who)}"
-        item.kind == InboxKind.COMMENT_REPLY -> "replied" + (item.subreddit?.let { " · ${subredditName(it)}" } ?: "")
-        item.kind == InboxKind.POST_REPLY -> "replied to your post"
-        item.kind == InboxKind.MENTION -> "mentioned you"
-        item.subreddit != null -> "messaged you · ${subredditName(item.subreddit)}"
-        else -> "messaged you"
+        mine -> tr("You wrote to ${if (toSub) subredditName(who) else userName(who)}", "你发送给了 ${if (toSub) subredditName(who) else userName(who)}")
+        item.kind == InboxKind.COMMENT_REPLY -> tr("replied", "回复了你") + (item.subreddit?.let { " · ${subredditName(it)}" } ?: "")
+        item.kind == InboxKind.POST_REPLY -> tr("replied to your post", "回复了你的帖子")
+        item.kind == InboxKind.MENTION -> tr("mentioned you", "提及了你")
+        item.subreddit != null -> tr("messaged you · ${subredditName(item.subreddit)}", "给你发了私信 · ${subredditName(item.subreddit)}")
+        else -> tr("messaged you", "给你发了私信")
     }
-    val title = if (item.isMessage) item.subject.ifEmpty { "(no subject)" } else item.linkTitle ?: ""
+    val title = if (item.isMessage) item.subject.ifEmpty { tr("(no subject)", "（无主题）") } else item.linkTitle ?: ""
     val snippet = remember(item.body) { InboxSnippet.of(item.body) }
     Row(
         Modifier.fillMaxWidth().background(bg).clickable(onClick = onTap).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -698,12 +699,12 @@ private fun ConversationRow(p: Conversation, icons: Map<String, String>, me: Str
     val end = remember(p.threads, me, cs.error) {
         deletable(p.threads, me).takeIf { it.isNotEmpty() }?.let { names ->
             SwipeSpec(Icons.Outlined.DeleteOutline, cs.error) {
-                app.scope.launch { if (confirmDelete("conversation")) app.inbox.deleteMessages(names) }
+                app.scope.launch { if (confirmDelete(tr("conversation", "对话"))) app.inbox.deleteMessages(names) }
             }
         }
     }
     val last = p.latest
-    val preview = remember(last.body) { (if (isMine(last, me)) "You: " else "") + inboxPreview(last.body) }
+    val preview = remember(last.body) { (if (isMine(last, me)) tr("You: ", "你：") else "") + inboxPreview(last.body) }
     SwipeActions(start = start, end = end, modifier = modifier, corner = 24.dp) {
         Row(
             Modifier.fillMaxWidth().background(bg).clickable(onClick = onTap).padding(14.dp),
@@ -770,7 +771,7 @@ private fun SignInPrompt(message: String) {
                 Icon(Icons.Rounded.TravelExplore, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Browsing without an account",
+                    tr("Browsing without an account", "正在无账号浏览"),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -781,7 +782,7 @@ private fun SignInPrompt(message: String) {
             Button(onClick = { scope.launch { app.session.logout() } }) {
                 Icon(Icons.AutoMirrored.Rounded.Login, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Sign in")
+                Text(tr("Sign in", "登录"))
             }
         }
     }
@@ -806,7 +807,7 @@ private fun RedditNotificationsList(active: Boolean, listState: LazyListState, t
     DisposableEffect(Unit) { onDispose { app.redditNotifications.release() } }
     val data = state as? RedditNotifications.State.Data
     LoadMoreNearEnd(listState, 4, page = (data?.items?.size ?: 0) to data?.hasMore) { app.redditNotifications.loadMore() }
-    val openWeb = { nav.push(Route.RedditWeb(RedditNotifications.URL, "Reddit notifications")) }
+    val openWeb = { nav.push(Route.RedditWeb(RedditNotifications.URL, tr("Reddit notifications", "Reddit 通知"))) }
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(state) { if (state !is RedditNotifications.State.Loading) refreshing = false }
 
@@ -827,12 +828,12 @@ private fun RedditNotificationsList(active: Boolean, listState: LazyListState, t
                 item {
                     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            if (s.signedOut) "Your Reddit website sign-in has expired. Sign in again to see Reddit's notifications."
-                            else "Couldn't load Reddit's notifications. Pull to try again.",
+                            if (s.signedOut) tr("Your Reddit website sign-in has expired. Sign in again to see Reddit's notifications.", "你的 Reddit 网页登录已过期，请重新登录以查看 Reddit 通知。")
+                            else tr("Couldn't load Reddit's notifications. Pull to try again.", "无法加载 Reddit 通知，请下拉重试。"),
                             textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(12.dp))
-                        Button(onClick = openWeb) { Text("Open on reddit.com") }
+                        Button(onClick = openWeb) { Text(tr("Open on reddit.com", "在 reddit.com 打开")) }
                     }
                 }
             }
@@ -845,7 +846,7 @@ private fun RedditNotificationsList(active: Boolean, listState: LazyListState, t
                 if (s.items.isEmpty()) {
                     item(key = "empty") {
                         Spacer(Modifier.height(120.dp))
-                        Text("No notifications", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                        Text(tr("No notifications", "暂无通知"), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
                 }
                 items(s.items, key = { it.id }, contentType = { "reddit" }) { n ->
@@ -868,7 +869,7 @@ private fun RedditNotificationsList(active: Boolean, listState: LazyListState, t
                 } else if (!s.hasMore && s.items.isNotEmpty()) {
                     item(key = "older", contentType = "older") {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            TextButton(onClick = openWeb) { Text("Older notifications on reddit.com") }
+                            TextButton(onClick = openWeb) { Text(tr("Older notifications on reddit.com", "在 reddit.com 查看更早的通知")) }
                         }
                     }
                 }
@@ -881,10 +882,10 @@ private fun RedditNotificationsList(active: Boolean, listState: LazyListState, t
 private fun RedditNotificationCard(n: RedditNotification, onTap: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val (icon, label) = when {
-        n.type == "POST_REPLY" -> Icons.Outlined.Forum to "Post reply"
-        n.type == "COMMENT_REPLY" -> Icons.AutoMirrored.Rounded.Reply to "Comment reply"
-        n.type.contains("MENTION") -> Icons.Rounded.AlternateEmail to "Mention"
-        n.type.startsWith("UPVOTE") -> Icons.Rounded.ArrowUpward to "Upvotes"
+        n.type == "POST_REPLY" -> Icons.Outlined.Forum to tr("Post reply", "帖子回复")
+        n.type == "COMMENT_REPLY" -> Icons.AutoMirrored.Rounded.Reply to tr("Comment reply", "评论回复")
+        n.type.contains("MENTION") -> Icons.Rounded.AlternateEmail to tr("Mention", "提及")
+        n.type.startsWith("UPVOTE") -> Icons.Rounded.ArrowUpward to tr("Upvotes", "赞同")
         else -> Icons.Outlined.Notifications to "Reddit"
     }
     BloomCard(Modifier.fillMaxWidth(), onClick = onTap, color = if (n.unread) cs.secondaryContainer else cs.surfaceContainerLow) {

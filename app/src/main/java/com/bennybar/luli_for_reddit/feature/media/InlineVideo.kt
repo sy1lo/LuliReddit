@@ -53,6 +53,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import coil3.compose.AsyncImage
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.Analytics
 import androidx.media3.common.PlaybackException
 import com.bennybar.luli_for_reddit.settings.Settings
@@ -375,7 +376,7 @@ internal fun InlineVideoImpl(url: String, height: Dp, onTap: () -> Unit, modifie
             Box(
                 Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.PlayArrow, "Play", Modifier.size(34.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.PlayArrow, tr("Play", "播放"), Modifier.size(34.dp), tint = Color.White) }
         }
         if (isActive) {
             val firstFrame by pool.firstFrame.collectAsStateWithLifecycle()
@@ -409,7 +410,7 @@ internal fun InlineVideoImpl(url: String, height: Dp, onTap: () -> Unit, modifie
                 ) {
                     Icon(
                         if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                        if (muted) "Unmute" else "Mute",
+                        if (muted) tr("Unmute", "取消静音") else tr("Mute", "静音"),
                         Modifier.size(18.dp),
                         tint = Color.White,
                     )

@@ -2,6 +2,7 @@ package com.bennybar.luli_for_reddit.feature.feed
 
 import androidx.compose.runtime.Immutable
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.foryou.HomeStatus
 import com.bennybar.luli_for_reddit.data.PostSort
 import com.bennybar.luli_for_reddit.data.TopTime
@@ -119,7 +120,7 @@ class FeedController(val key: String) {
             }
             scope.launch(Dispatchers.Main) {
                 if (onSavedCopy && !isBuilding && current != null) {
-                    log("the network is back: loading again")
+                    log(tr("the network is back: loading again", "网络已恢复：正在重新加载"))
                     rebuild(showLoading = false, retry = true)
                 }
             }
@@ -161,11 +162,11 @@ class FeedController(val key: String) {
             androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
                 override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
                     since = System.currentTimeMillis()
-                    FeedLog.add("left the app")
+                    FeedLog.add(tr("left the app", "离开应用"))
                 }
                 override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
                     back = System.currentTimeMillis()
-                    if (since > 0) FeedLog.add("back in the app after ${ago(back - since)}")
+                    if (since > 0) FeedLog.add(tr("back in the app after ${ago(back - since)}", "离开 ${ago(back - since)} 后返回应用"))
                     // Away a minute or more: the connections kept from before may have been cut
                     // silently while the phone slept, and a request on one just waited, up to the
                     // 30s read timeout, while a pull (a new request) came at once (#428). Idle ones
@@ -216,10 +217,10 @@ class FeedController(val key: String) {
         val m = multi
         val name = when {
             !isFrontpage -> (if (m != null) "m/${m.second}" else "r/$key") + " ${sort.label}"
-            redditHome -> "Reddit Home"
-            blendOn -> "Blend"
-            forYou -> "For You"
-            else -> "Home ${sort.label}"
+            redditHome -> tr("Reddit Home", "Reddit 首页")
+            blendOn -> tr("Blend", "混合")
+            forYou -> tr("For You", "为你推荐")
+            else -> tr("Home ${sort.label}", "首页 ${sort.label}")
         }
         FeedLog.add("$name: $text")
     }
@@ -276,7 +277,7 @@ class FeedController(val key: String) {
     fun start() {
         if (started) return
         started = true
-        log(if (app.restoredProcess) "opened after Android had ended the app" else "opened")
+        log(if (app.restoredProcess) tr("opened after Android had ended the app", "应用被系统回收后重新打开") else tr("opened", "已打开"))
         if (app.restoredProcess && deckMode) {
             app.restoredProcess = false // once; a later frontpage (account switch) loads normally
             restoreOrBuild()
@@ -302,7 +303,12 @@ class FeedController(val key: String) {
             val page = if (keep && savedAt != null && System.currentTimeMillis() - savedAt < keepMillis) cachedFirstPage() else null
             if (page != null) {
                 lastLoaded = savedAt!!
-                log("showing the page saved ${ago(System.currentTimeMillis() - savedAt)} ago (Keep feed for ${app.settings.value.feedKeepMinutes} min)")
+                log(
+                    tr(
+                        "showing the page saved ${ago(System.currentTimeMillis() - savedAt)} ago (Keep feed for ${app.settings.value.feedKeepMinutes} min)",
+                        "正在显示 ${ago(System.currentTimeMillis() - savedAt)} 前保存的页面（保留信息流 ${app.settings.value.feedKeepMinutes} 分钟）",
+                    ),
+                )
                 if (redditHome) app.forYou.redditHome.status.value = HomeStatus.Saved(savedAt)
                 // The saved page has no paging cursor: mark it so reaching its
                 // end fetches more (see loadMore) instead of stopping there.
@@ -324,18 +330,23 @@ class FeedController(val key: String) {
      */
     fun refreshIfExpired() {
         if (isBuilding || current == null) {
-            if (AppAway.justBack()) log(if (isBuilding) "back to the feed: a load is already running" else "back to the feed: nothing loaded yet")
+            if (AppAway.justBack()) log(if (isBuilding) tr("back to the feed: a load is already running", "返回信息流：正在加载中") else tr("back to the feed: nothing loaded yet", "返回信息流：尚未加载任何内容"))
             return
         }
         val age = System.currentTimeMillis() - lastLoaded
         if (age < keepMillis && !AppAway.backAfter(lastLoaded)) {
             if (AppAway.justBack()) {
-                val onOpen = if (app.settings.value.refreshFeedOnOpen) "on" else "off"
-                log("back to the feed: loaded ${ago(age)} ago, kept (Keep feed for ${app.settings.value.feedKeepMinutes} min, Refresh feed on open $onOpen)")
+                val onOpen = if (app.settings.value.refreshFeedOnOpen) tr("on", "开") else tr("off", "关")
+                log(
+                    tr(
+                        "back to the feed: loaded ${ago(age)} ago, kept (Keep feed for ${app.settings.value.feedKeepMinutes} min, Refresh feed on open $onOpen)",
+                        "返回信息流：加载于 ${ago(age)} 前，已保留（保留信息流 ${app.settings.value.feedKeepMinutes} 分钟，打开时刷新：$onOpen）",
+                    ),
+                )
             }
             return
         }
-        log("back to the feed: loaded ${ago(age)} ago, loading new posts")
+        log(tr("back to the feed: loaded ${ago(age)} ago, loading new posts", "返回信息流：加载于 ${ago(age)} 前，正在加载新帖子"))
         rebuild(showLoading = deckMode, retry = true)
     }
 
@@ -435,12 +446,12 @@ class FeedController(val key: String) {
         kotlinx.coroutines.withTimeoutOrNull(requestLimit) { get() }?.let { page ->
             // In Feed activity, so a slow load shows which request held it up (#492).
             val took = System.currentTimeMillis() - started
-            if (took >= 3_000) log("slow answer: ${page.items.size} posts in ${took / 1000} s")
+            if (took >= 3_000) log(tr("slow answer: ${page.items.size} posts in ${took / 1000} s", "响应较慢：${took / 1000} 秒返回 ${page.items.size} 篇帖子"))
             return page
         }
-        if (requestLimit < LAST_TRY_REQUEST_LIMIT) throw java.io.IOException("Reddit took too long to answer")
-        log("no answer in ${requestLimit / 1000} s: asking again")
-        return kotlinx.coroutines.withTimeoutOrNull(requestLimit) { get() } ?: throw java.io.IOException("Reddit took too long to answer")
+        if (requestLimit < LAST_TRY_REQUEST_LIMIT) throw java.io.IOException(tr("Reddit took too long to answer", "Reddit 响应超时"))
+        log(tr("no answer in ${requestLimit / 1000} s: asking again", "${requestLimit / 1000} 秒无响应：正在重试"))
+        return kotlinx.coroutines.withTimeoutOrNull(requestLimit) { get() } ?: throw java.io.IOException(tr("Reddit took too long to answer", "Reddit 响应超时"))
     }
 
     /** [maxAgeMillis]: a community's saved page older than that isn't used (Home's have their own times). */
@@ -508,7 +519,7 @@ class FeedController(val key: String) {
             if (cached == null && (deckMode || (lastTry && current == null))) cached = cachedFirstPage()
             if (cached == null) throw e
             if (redditHome) app.forYou.redditHome.cachedFirstPageTime()?.let { app.forYou.redditHome.status.value = HomeStatus.Saved(it) }
-            log("couldn't reach Reddit (${e.message ?: e.javaClass.simpleName}): showing the saved page")
+            log(tr("couldn't reach Reddit (${e.message ?: e.javaClass.simpleName}): showing the saved page", "无法连接 Reddit（${e.message ?: e.javaClass.simpleName}）：正在显示已保存的页面"))
             showingCache = false
             onSavedCopy = true
             watchNetwork(true)
@@ -521,13 +532,16 @@ class FeedController(val key: String) {
         // Reddit couldn't be reached and the client handed back its saved copy: with
         // the network still waking up (a morning open, #393) that looked like a fresh
         // load and nothing tried again. The saved posts stay up while it does.
-        if (listing.fromCache && !lastTry) throw java.io.IOException("Reddit couldn't be reached; showing the saved copy")
+        if (listing.fromCache && !lastTry) throw java.io.IOException(tr("Reddit couldn't be reached; showing the saved copy", "无法连接 Reddit；正在显示已保存的内容"))
         // The last try, still the saved copy: loaded again once the network is back (#428).
         onSavedCopy = listing.fromCache
         watchNetwork(listing.fromCache)
         log(
-            if (listing.fromCache) "couldn't reach Reddit: showing the saved copy, loads again when the network is back"
-            else "loaded ${listing.items.size} posts" + (shownBefore?.let { b -> ", ${listing.items.count { it.id !in b }} not on screen before" } ?: ""),
+            if (listing.fromCache) tr("couldn't reach Reddit: showing the saved copy, loads again when the network is back", "无法连接 Reddit：正在显示已保存的内容，网络恢复后将重新加载")
+            else tr(
+                "loaded ${listing.items.size} posts" + (shownBefore?.let { b -> ", ${listing.items.count { it.id !in b }} not on screen before" } ?: ""),
+                "已加载 ${listing.items.size} 篇帖子" + (shownBefore?.let { b -> "，其中 ${listing.items.count { it.id !in b }} 篇此前未显示" } ?: ""),
+            ),
         )
         showingCache = false
         lastLoaded = System.currentTimeMillis()
@@ -589,7 +603,7 @@ class FeedController(val key: String) {
                     // at once: the whole load is timed.
                     val state = if (limit == null) build(lastTry) else if (!deckMode) build(lastTry, requestLimit = limit) else {
                         kotlinx.coroutines.withTimeoutOrNull(limit) { build(lastTry) }
-                            ?: throw java.io.IOException("Reddit took too long to answer")
+                            ?: throw java.io.IOException(tr("Reddit took too long to answer", "Reddit 响应超时"))
                     }
                     _ui.value = FeedUi.Data(state)
                 } catch (e: CancellationException) {
@@ -600,11 +614,11 @@ class FeedController(val key: String) {
                     current?.let { if (it.loadingMore && moreGeneration != generation) _ui.value = FeedUi.Data(it.copy(loadingMore = false)) }
                     if (waits.hasNext()) {
                         val wait = waits.next()
-                        log("try failed (${e.message ?: e.javaClass.simpleName}): trying again in ${wait / 1000} s")
+                        log(tr("try failed (${e.message ?: e.javaClass.simpleName}): trying again in ${wait / 1000} s", "尝试失败（${e.message ?: e.javaClass.simpleName}）：${wait / 1000} 秒后重试"))
                         delay(wait)
                         continue
                     }
-                    log("load failed: ${e.message ?: e.javaClass.simpleName}")
+                    log(tr("load failed: ${e.message ?: e.javaClass.simpleName}", "加载失败：${e.message ?: e.javaClass.simpleName}"))
                     // A failed pull-to-refresh keeps the posts on screen and says why.
                     if (!showLoading && hadData && current != null) {
                         app.navigatorOrNull?.showSnackbar(friendlyError(e))
@@ -659,7 +673,7 @@ class FeedController(val key: String) {
     /** Pull-to-refresh: reloads with the current list kept on screen. Returns when done. */
     suspend fun refresh() {
         started = true
-        log("pull to refresh")
+        log(tr("pull to refresh", "下拉刷新"))
         rebuild(showLoading = deckMode || (current == null && _ui.value !is FeedUi.Error)).join()
     }
 
@@ -687,7 +701,7 @@ class FeedController(val key: String) {
         if (isBuilding || current == null) return
         val age = System.currentTimeMillis() - lastLoaded
         if (age < maxAgeMillis) return
-        log("opened again: loaded ${ago(age)} ago, loading new posts")
+        log(tr("opened again: loaded ${ago(age)} ago, loading new posts", "再次打开：加载于 ${ago(age)} 前，正在加载新帖子"))
         rebuild(showLoading = false)
     }
 
@@ -698,12 +712,18 @@ class FeedController(val key: String) {
     fun reloadIfBack(): Boolean {
         if (isBuilding || current == null || !AppAway.backAfter(lastLoaded)) {
             if (AppAway.justBack()) {
-                val onOpen = if (app.settings.value.refreshFeedOnOpen) "on" else "off"
-                log(if (isBuilding) "back in the app: a load is already running" else "back in the app: loaded ${ago(System.currentTimeMillis() - lastLoaded)} ago, not reloaded (Refresh feed on open $onOpen)")
+                val onOpen = if (app.settings.value.refreshFeedOnOpen) tr("on", "开") else tr("off", "关")
+                log(
+                    if (isBuilding) tr("back in the app: a load is already running", "返回应用：正在加载中")
+                    else tr(
+                        "back in the app: loaded ${ago(System.currentTimeMillis() - lastLoaded)} ago, not reloaded (Refresh feed on open $onOpen)",
+                        "返回应用：加载于 ${ago(System.currentTimeMillis() - lastLoaded)} 前，未重新加载（打开时刷新：$onOpen）",
+                    ),
+                )
             }
             return false
         }
-        log("back in the app: loading new posts")
+        log(tr("back in the app: loading new posts", "返回应用：正在加载新帖子"))
         rebuild(showLoading = false, retry = true)
         return true
     }
@@ -715,7 +735,7 @@ class FeedController(val key: String) {
         // (A page already staged is checked again once it's old, and replaced.)
         val age = System.currentTimeMillis() - lastLoaded
         if (age < maxAgeMillis) {
-            if (AppAway.justBack()) log("back: loaded ${ago(age)} ago, not checked for new posts")
+            if (AppAway.justBack()) log(tr("back: loaded ${ago(age)} ago, not checked for new posts", "返回：加载于 ${ago(age)} 前，未检查新帖子"))
             return
         }
         val gen = generation
@@ -735,9 +755,9 @@ class FeedController(val key: String) {
                 }
                 log(
                     when {
-                        listing.fromCache -> "checked for new posts: couldn't reach Reddit"
-                        hasNew -> "checked for new posts: some, behind the \"New posts\" button"
-                        else -> "checked for new posts: none"
+                        listing.fromCache -> tr("checked for new posts: couldn't reach Reddit", "检查新帖子：无法连接 Reddit")
+                        hasNew -> tr("checked for new posts: some, behind the \"New posts\" button", "检查新帖子：有新帖子，已收起至“新帖子”按钮")
+                        else -> tr("checked for new posts: none", "检查新帖子：无新帖子")
                     },
                 )
                 if (hasNew) {
@@ -748,7 +768,7 @@ class FeedController(val key: String) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log("checked for new posts: failed (${e.message ?: e.javaClass.simpleName})")
+                log(tr("checked for new posts: failed (${e.message ?: e.javaClass.simpleName})", "检查新帖子：失败（${e.message ?: e.javaClass.simpleName}）"))
             }
         }
     }
@@ -767,7 +787,7 @@ class FeedController(val key: String) {
     /** "Look further back" (#492): twice as many more posts as the last time to look through for some to show. */
     fun lookFurther() {
         val cur = current ?: return
-        log("look further back: from post ${cur.lookedAt}")
+        log(tr("look further back: from post ${cur.lookedAt}", "继续向后查找：从第 ${cur.lookedAt} 篇帖子开始"))
         _ui.value = FeedUi.Data(cur.lookingFurther())
     }
 
@@ -788,7 +808,7 @@ class FeedController(val key: String) {
                 val (listing, looked) = fetch(after = if (restored) null else cur.after, big = catchUp)
                 if (gen != generation) return@launch // the list was replaced meanwhile
                 // Read or filtered posts left little to show: what each look further found (#492).
-                if (catchUp) log("looked further: ${listing.items.size} of $looked posts to show")
+                if (catchUp) log(tr("looked further: ${listing.items.size} of $looked posts to show", "向后查找结果：共检查 $looked 篇，可显示 ${listing.items.size} 篇"))
                 // Append to the latest state, which may carry a staged "New posts" page.
                 val latest = current ?: cur
                 val shown = if (restored) latest.posts.mapTo(HashSet()) { it.id } else emptySet()
@@ -824,8 +844,8 @@ internal fun firstLeftFrom(before: List<Post>, read: Set<String>, top: String?):
 private fun ago(ms: Long): String {
     val s = ms / 1000
     return when {
-        s < 60 -> "$s s"
-        s < 3600 -> "${s / 60} min"
-        else -> "${s / 3600} h ${s % 3600 / 60} min"
+        s < 60 -> tr("$s s", "$s 秒")
+        s < 3600 -> tr("${s / 60} min", "${s / 60} 分钟")
+        else -> tr("${s / 3600} h ${s % 3600 / 60} min", "${s / 3600} 小时 ${s % 3600 / 60} 分钟")
     }
 }

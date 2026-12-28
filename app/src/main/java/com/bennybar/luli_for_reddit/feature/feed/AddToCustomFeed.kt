@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.home.createMulti
 import com.bennybar.luli_for_reddit.model.Multireddit
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -65,10 +66,10 @@ suspend fun showAddToCustomFeed(subreddit: String) {
                     else app.repository.removeSubredditFromMulti(m.path.trimEnd('/'), subreddit)
                     app.feed.loadMultireddits(force = true)
                     app.navigatorOrNull?.showSnackbar(
-                        if (add) "Added r/$subreddit to ${m.displayName}" else "Removed r/$subreddit from ${m.displayName}",
+                        if (add) tr("Added r/$subreddit to ${m.displayName}", "已将 r/$subreddit 添加到 ${m.displayName}") else tr("Removed r/$subreddit from ${m.displayName}", "已将 r/$subreddit 从 ${m.displayName} 移除"),
                     )
                 } catch (e: Exception) {
-                    app.navigatorOrNull?.showSnackbar("Couldn't change ${m.displayName}: ${friendlyError(e)}")
+                    app.navigatorOrNull?.showSnackbar(tr("Couldn't change ${m.displayName}: ${friendlyError(e)}", "无法更改 ${m.displayName}：${friendlyError(e)}"))
                 } finally {
                     busy = null
                 }
@@ -78,7 +79,7 @@ suspend fun showAddToCustomFeed(subreddit: String) {
         ModalBottomSheet(onDismissRequest = { done(null) }) {
             Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
                 Text(
-                    "Add r/$subreddit to a custom feed",
+                    tr("Add r/$subreddit to a custom feed", "将 r/$subreddit 添加到自定义订阅"),
                     Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 8.dp),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -88,19 +89,19 @@ suspend fun showAddToCustomFeed(subreddit: String) {
                         Loading()
                     }
                     is Async.Error -> Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Text("Couldn't load your custom feeds: ${friendlyError(m.error)}")
-                        androidx.compose.material3.TextButton(onClick = { app.feed.loadMultireddits(force = true) }) { Text("Retry") }
+                        Text(tr("Couldn't load your custom feeds: ${friendlyError(m.error)}", "无法加载你的自定义订阅：${friendlyError(m.error)}"))
+                        androidx.compose.material3.TextButton(onClick = { app.feed.loadMultireddits(force = true) }) { Text(tr("Retry", "重试")) }
                     }
                     is Async.Data -> for (multi in m.value) {
                         val inIt = contains(multi)
                         Tile(
                             title = { Text(multi.displayName) },
-                            subtitle = { Text(if (inIt) "Has r/$subreddit · tap to remove" else "${multi.subreddits.size} communities") },
+                            subtitle = { Text(if (inIt) tr("Has r/$subreddit · tap to remove", "已包含 r/$subreddit · 点击移除") else tr("${multi.subreddits.size} communities", "${multi.subreddits.size} 个社区")) },
                             leading = { Icon(Icons.Rounded.DynamicFeed, null, tint = cs.tertiary) },
                             trailing = {
                                 when {
                                     busy == multi.path -> Loading(Modifier.size(24.dp), color = LocalContentColor.current)
-                                    inIt -> Icon(Icons.Rounded.CheckCircle, "In this feed", tint = cs.primary)
+                                    inIt -> Icon(Icons.Rounded.CheckCircle, tr("In this feed", "已在此订阅中"), tint = cs.primary)
                                 }
                             },
                             onClick = { toggle(multi) },
@@ -108,13 +109,13 @@ suspend fun showAddToCustomFeed(subreddit: String) {
                     }
                 }
                 Tile(
-                    title = { Text("New feed") },
-                    subtitle = { Text("Starts with r/$subreddit") },
+                    title = { Text(tr("New feed", "新建订阅")) },
+                    subtitle = { Text(tr("Starts with r/$subreddit", "从 r/$subreddit 开始创建")) },
                     leading = { Icon(Icons.Rounded.Add, null) },
                     onClick = {
                         scope.launch {
                             if (createMulti(app.session.username, listOf(subreddit))) {
-                                app.navigatorOrNull?.showSnackbar("Created a feed with r/$subreddit")
+                                app.navigatorOrNull?.showSnackbar(tr("Created a feed with r/$subreddit", "已创建包含 r/$subreddit 的订阅"))
                                 done(null)
                             }
                         }

@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.UpdateInfo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.core.net.await
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -40,7 +41,7 @@ import java.io.File
 import kotlin.coroutines.coroutineContext
 
 /** The update notice's button: "Update" when Ilay installs it itself, else "Download". */
-fun updateButtonLabel(): String = if (app.settings.value.installUpdatesInApp) "Update" else "Download"
+fun updateButtonLabel(): String = if (app.settings.value.installUpdatesInApp) tr("Update", "更新") else tr("Download", "下载")
 
 /**
  * The update notice's button. With "Install updates in the app" on, Ilay
@@ -68,7 +69,7 @@ suspend fun getUpdate(context: Context, info: UpdateInfo) {
             }
         }
         if (!pm.canRequestPackageInstalls()) {
-            app.navigatorOrNull?.showSnackbar("Ilay can't install apps, so the update opens in your browser")
+            app.navigatorOrNull?.showSnackbar(tr("Ilay can't install apps, so the update opens in your browser", "Ilay 无安装应用权限，已改为在浏览器中打开更新"))
             return openInBrowser(context, info)
         }
     }
@@ -77,7 +78,7 @@ suspend fun getUpdate(context: Context, info: UpdateInfo) {
     val archive = pm.getPackageArchiveInfo(file.path, 0)
     if (archive?.packageName != context.packageName || archive.versionName != info.version) {
         file.delete()
-        app.navigatorOrNull?.showSnackbar("The download didn't look right, so it opens in your browser instead")
+        app.navigatorOrNull?.showSnackbar(tr("The download didn't look right, so it opens in your browser instead", "下载文件校验失败，已改为在浏览器中打开更新"))
         return openInBrowser(context, info)
     }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -102,20 +103,20 @@ private fun DownloadDialog(context: Context, url: String, version: String, done:
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(url) {
         val file = runCatching { download(context, url) { progress = it } }
-            .onFailure { error = it.message ?: "The download failed" }
+            .onFailure { error = it.message ?: tr("The download failed", "下载失败") }
             .getOrNull()
         if (file != null) done(file)
     }
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text("Updating to v$version") },
+        title = { Text(tr("Updating to v$version", "正在更新至 v$version")) },
         text = {
             Column {
                 if (error != null) {
                     Text(error!!, color = MaterialTheme.colorScheme.error)
                 } else {
-                    Text("Downloading…")
+                    Text(tr("Downloading…", "下载中…"))
                     Spacer(Modifier.height(16.dp))
                     val p = progress
                     if (p == null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -123,7 +124,7 @@ private fun DownloadDialog(context: Context, url: String, version: String, done:
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { done(null) }) { Text(if (error != null) "Close" else "Cancel") } },
+        confirmButton = { TextButton(onClick = { done(null) }) { Text(if (error != null) tr("Close", "关闭") else tr("Cancel", "取消")) } },
     )
 }
 
@@ -132,7 +133,7 @@ private suspend fun download(context: Context, url: String, onProgress: (Float?)
     dir.listFiles()?.forEach { it.delete() } // an older update or a cancelled one
     val file = File(dir, "ilay-update.apk")
     Http.client.await(Request.Builder().url(url).build()).use { res ->
-        if (!res.isSuccessful) throw Exception("The download failed (${res.code})")
+        if (!res.isSuccessful) throw Exception(tr("The download failed (${res.code})", "下载失败（${res.code}）"))
         withContext(Dispatchers.IO) {
             val total = res.body.contentLength()
             res.body.byteStream().use { input ->

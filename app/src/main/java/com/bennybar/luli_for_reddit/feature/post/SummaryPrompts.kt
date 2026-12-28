@@ -3,6 +3,7 @@ package com.bennybar.luli_for_reddit.feature.post
 import com.bennybar.luli_for_reddit.core.arr
 import com.bennybar.luli_for_reddit.core.parseJsonOrNull
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -59,4 +60,13 @@ object SummaryPrompts {
     /** [prompts] with [prompt] added, or replacing the one with its id. */
     fun upsert(prompts: List<SummaryPrompt>, prompt: SummaryPrompt): List<SummaryPrompt> =
         if (prompts.any { it.id == prompt.id }) prompts.map { if (it.id == prompt.id) prompt else it } else prompts + prompt
+
+    /** Localized display name for built-in summary styles; custom prompt names are returned as-is. */
+    fun displayName(name: String): String = when (name) {
+        "TL;DR" -> tr("TL;DR", "TL;DR 简述")
+        "Key points" -> tr("Key points", "要点")
+        "Consensus & disagreements" -> tr("Consensus & disagreements", "共识与分歧")
+        "Explain like I'm 5" -> tr("Explain like I'm 5", "通俗解释")
+        else -> name
+    }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.compactNumber
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.media.opensPicture
 import com.bennybar.luli_for_reddit.model.RedditUser
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
@@ -82,7 +83,7 @@ internal fun UserHeaderBar(
                 modifier = if (icon != null) Modifier.opensPicture(icon, "u/${user?.name ?: username}") else Modifier,
             )
         },
-        subtitle = user?.let { "${compactNumber(it.linkKarma + it.commentKarma)} karma · ${timeAgo(it.createdUtc)}" },
+        subtitle = user?.let { tr("${compactNumber(it.linkKarma + it.commentKarma)} karma · ${timeAgo(it.createdUtc)}", "${compactNumber(it.linkKarma + it.commentKarma)} Karma · ${timeAgo(it.createdUtc)}") },
         leading = bar.leading,
         trailing = if (user == null || !canFollow) null else { enabled -> FollowButton(user, enabled, onFollowed) },
         onName = onSwitchAccount,
@@ -118,14 +119,14 @@ private fun FollowButton(user: RedditUser, enabled: Boolean, onFollowed: (Boolea
                     throw e
                 } catch (e: Exception) {
                     following = !next
-                    nav.showActionError(if (next) "follow" else "unfollow", e)
+                    nav.showActionError(if (next) tr("follow", "关注") else tr("unfollow", "取消关注"), e)
                 } finally {
                     busy = false
                 }
             }
         },
         enabled = enabled && !busy,
-        modifier = Modifier.size(JOIN).semantics { contentDescription = if (following) "Unfollow $label" else "Follow $label" },
+        modifier = Modifier.size(JOIN).semantics { contentDescription = if (following) tr("Unfollow $label", "取消关注 $label") else tr("Follow $label", "关注 $label") },
         shape = press.shape,
         interactionSource = press.source,
     ) {

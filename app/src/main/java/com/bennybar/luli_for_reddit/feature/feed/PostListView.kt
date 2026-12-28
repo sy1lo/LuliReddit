@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import com.bennybar.luli_for_reddit.ui.RefreshBox
 import com.bennybar.luli_for_reddit.ui.Loading
 import com.bennybar.luli_for_reddit.core.timeAgoPhrase
+import com.bennybar.luli_for_reddit.core.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.rounded.CloudOff
@@ -379,11 +380,11 @@ fun PostListView(
         val hidden = shown?.posts?.distinctBy { it.id }?.count { it.id in app.history.ids.value && rules.why(it) == null } ?: 0
         val before = if (hidden == 0) null else controller.hideRead()
         if (before == null) {
-            nav.showSnackbar("No read posts here")
+            nav.showSnackbar(tr("No read posts here", "这里没有已读帖子"))
             return@LaunchedEffect
         }
         controller.afterHideRead = firstLeftFrom(before, app.history.ids.value, top)
-        nav.showSnackbar("Hid $hidden read post${if (hidden == 1) "" else "s"}", actionLabel = "Undo") { controller.unhideRead(before) }
+        nav.showSnackbar(tr("Hid $hidden read post${if (hidden == 1) "" else "s"}", "已隐藏 $hidden 条已读帖子"), actionLabel = tr("Undo", "撤销")) { controller.unhideRead(before) }
     }
 
     // Returning to the feed after a pushed route (e.g. a post) is popped, or
@@ -504,13 +505,13 @@ fun PostListView(
                         val reason = (u.error as? RedditApiException)?.reason
                         val canOptIn by produceState(false, reason) { value = app.repository.canOptIn(reason) }
                         if (canOptIn && !feedKey.startsWith("m::")) {
-                            ErrorView(u.error, Modifier.height(360.dp), retryLabel = "View anyway", onRetry = {
+                            ErrorView(u.error, Modifier.height(360.dp), retryLabel = tr("View anyway", "仍然查看"), onRetry = {
                                 scope.launch {
                                     try {
                                         app.repository.optInSubreddit(feedKey, reason!!)
                                         controller.retry()
                                     } catch (e: Exception) {
-                                        nav.showActionError("opt in", e)
+                                        nav.showActionError(tr("opt in", "确认进入"), e)
                                     }
                                 }
                             })
@@ -746,39 +747,39 @@ private fun FeedList(
                         Loading()
                         // Looking for posts to show (#492): how far it got.
                         if (posts.size < 10 && state.lookedAt > 0) {
-                            Text("Looked through ${"%,d".format(state.lookedAt)} posts…", Modifier.padding(top = 12.dp), color = muted)
+                            Text(tr("Looked through ${"%,d".format(state.lookedAt)} posts…", "已浏览 ${"%,d".format(state.lookedAt)} 条帖子…"), Modifier.padding(top = 12.dp), color = muted)
                         }
                     }
                     state.moreFailed -> LoadMoreFailed(controller::loadMore)
                     // Stopped looking for posts to show (#492): say so, and offer more.
                     state.hasMore && posts.size < 10 && lookedEnough -> {
                         Text(
-                            "Nothing ${if (posts.isEmpty()) "" else "more "}to show in the first ${"%,d".format(state.lookedAt)} posts: they're read or filtered out.",
+                            tr("Nothing ${if (posts.isEmpty()) "" else "more "}to show in the first ${"%,d".format(state.lookedAt)} posts: they're read or filtered out.", "在前 ${"%,d".format(state.lookedAt)} 条帖子中${if (posts.isEmpty()) "" else "没有更多"}可显示内容：均已读或被筛选隐藏。"),
                             Modifier.padding(horizontal = 32.dp),
                             color = muted, textAlign = TextAlign.Center,
                         )
-                        TextButton(onClick = controller::lookFurther, Modifier.padding(top = 8.dp)) { Text("Look further back") }
+                        TextButton(onClick = controller::lookFurther, Modifier.padding(top = 8.dp)) { Text(tr("Look further back", "继续向前查找")) }
                     }
                     state.hasMore -> {}
                     // Reddit has retired r/all: with the website sign-in it comes back empty, not as an error.
                     posts.isEmpty() && feedKey.equals("all", ignoreCase = true) -> {
                         val nav = LocalNavigator.current
                         Text(
-                            "Reddit has retired r/all, so it comes back empty.",
+                            tr("Reddit has retired r/all, so it comes back empty.", "Reddit 已下线 r/all，因此这里没有内容。"),
                             Modifier.padding(horizontal = 32.dp),
                             color = muted, textAlign = TextAlign.Center,
                         )
-                        TextButton(onClick = { nav.openSubreddit("popular") }, Modifier.padding(top = 8.dp)) { Text("Open r/popular") }
+                        TextButton(onClick = { nav.openSubreddit("popular") }, Modifier.padding(top = 8.dp)) { Text(tr("Open r/popular", "打开 r/popular")) }
                     }
-                    else -> Text("— end —", color = muted)
+                    else -> Text(tr("— end —", "— 已到底部 —"), color = muted)
                 }
                 if (hidden > 0) {
                     // Tap: why, and a way to show them again (#419).
                     val scope = rememberCoroutineScope()
                     Text(
-                        "$hidden ${if (hidden == 1) "post" else "posts"} hidden · Why?",
+                        tr("$hidden ${if (hidden == 1) "post" else "posts"} hidden · Why?", "已隐藏 $hidden 条帖子 · 为什么？"),
                         Modifier.padding(top = 4.dp).clip(CircleShape)
-                            .clickable(onClickLabel = "See why posts are hidden") { scope.launch { showHiddenPosts(feedKey, state.posts, state.readAtLoad) } }
+                            .clickable(onClickLabel = tr("See why posts are hidden", "查看帖子隐藏原因")) { scope.launch { showHiddenPosts(feedKey, state.posts, state.readAtLoad) } }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 13.sp,
@@ -900,7 +901,7 @@ private fun NewPostsPill(modifier: Modifier, onClick: () -> Unit) {
         ) {
             Icon(Icons.Rounded.ArrowUpward, null, Modifier.size(16.dp), tint = cs.onPrimary)
             Spacer(Modifier.width(6.dp))
-            Text("New posts", color = cs.onPrimary, fontWeight = FontWeight.Bold)
+            Text(tr("New posts", "新帖子"), color = cs.onPrimary, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -925,7 +926,7 @@ fun SortBar(
     sorts: List<PostSort>,
 ) {
     val scope = rememberCoroutineScope()
-    val label = "Sort: " + if (sort.needsTime) "${sort.label}, ${time.label}" else sort.label
+    val label = tr("Sort: ", "排序：") + if (sort.needsTime) "${sort.label}, ${time.label}" else sort.label
     val press = rememberPressShape(20.dp)
     Box(
         Modifier.padding(horizontal = 6.dp).size(40.dp).clip(press.shape)
@@ -952,14 +953,14 @@ private suspend fun showSortSheet(sort: PostSort, time: TopTime, onPick: (PostSo
         ModalBottomSheet(onDismissRequest = { done(null) }) {
             TapGuard {
                 Column(Modifier.navigationBarsPadding().animateContentSize()) {
-                    MenuLabel("Sort posts by")
+                    MenuLabel(tr("Sort posts by", "帖子排序方式"))
                     MenuGroup {
                         for (s in sorts) item(s.label, iconFor(s), selected = s == chosen) {
                             if (s.needsTime) chosen = s else done(s to null)
                         }
                     }
                     if (chosen.needsTime) {
-                        MenuLabel("Time range")
+                        MenuLabel(tr("Time range", "时间范围"))
                         MenuGroup {
                             for (t in TopTime.entries) item(t.label, iconFor(t), selected = sort.needsTime && t == time) { done(chosen to t) }
                         }
@@ -977,7 +978,7 @@ internal suspend fun pickTopTime(time: TopTime): TopTime? = Overlays.show<TopTim
     ModalBottomSheet(onDismissRequest = { done(null) }) {
         TapGuard {
             Column(Modifier.navigationBarsPadding()) {
-                MenuLabel("Top posts from")
+                MenuLabel(tr("Top posts from", "最热帖子时间范围"))
                 MenuGroup {
                     for (t in TopTime.entries) item(t.label, iconFor(t), selected = t == time) { done(t) }
                 }
@@ -1090,10 +1091,10 @@ private fun FeedChips(
     ) {
         items(chips, key = { it.toString() }) { chip ->
             val label = when (chip) {
-                FeedChoice.ForYou -> "For You"
-                FeedChoice.Blend -> "Blend · Beta"
-                FeedChoice.Home -> "Home"
-                FeedChoice.Digest -> if (digestUnread > 0) "Digest · $digestUnread" else "Digest"
+                FeedChoice.ForYou -> tr("For You", "为你推荐")
+                FeedChoice.Blend -> tr("Blend · Beta", "混合推荐 · 测试版")
+                FeedChoice.Home -> tr("Home", "首页")
+                FeedChoice.Digest -> if (digestUnread > 0) tr("Digest · $digestUnread", "精选摘要 · $digestUnread") else tr("Digest", "精选摘要")
                 is FeedChoice.Sort ->
                     if (chip.sort.needsTime && chip == shown) "${chip.sort.label} · ${(pickedTime ?: time).label}" else chip.sort.label
             }
@@ -1189,9 +1190,9 @@ private fun HomeStatusStrip(status: HomeStatus, onRetry: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val nav = LocalNavigator.current
     val (icon, text) = when (status) {
-        is HomeStatus.Saved -> Icons.Rounded.History to "Saved Home, from ${timeAgoPhrase(status.at)}"
+        is HomeStatus.Saved -> Icons.Rounded.History to tr("Saved Home, from ${timeAgoPhrase(status.at)}", "缓存的首页，更新于${timeAgoPhrase(status.at)}")
         is HomeStatus.FellBack -> Icons.Rounded.CloudOff to
-            if (status.signedOut) "Website sign-in expired · showing For You" else "Home couldn't load · showing For You"
+            if (status.signedOut) tr("Website sign-in expired · showing For You", "网页登录已过期 · 正在显示“为你推荐”") else tr("Home couldn't load · showing For You", "首页加载失败 · 正在显示“为你推荐”")
         is HomeStatus.Live -> return
     }
     val signIn = status is HomeStatus.FellBack && status.signedOut
@@ -1207,7 +1208,7 @@ private fun HomeStatusStrip(status: HomeStatus, onRetry: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Text(text, Modifier.weight(1f), fontSize = 13.sp, color = cs.onSecondaryContainer, maxLines = 2)
         TextButton(onClick = { if (signIn) nav.push(Route.WebLogin()) else onRetry() }) {
-            Text(if (signIn) "Sign in" else if (status is HomeStatus.Saved) "Refresh" else "Retry")
+            Text(if (signIn) tr("Sign in", "登录") else if (status is HomeStatus.Saved) tr("Refresh", "刷新") else tr("Retry", "重试"))
         }
     }
 }

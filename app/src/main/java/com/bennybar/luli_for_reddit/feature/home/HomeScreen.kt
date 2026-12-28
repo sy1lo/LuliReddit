@@ -17,6 +17,7 @@ import com.bennybar.luli_for_reddit.feature.feed.SectionHeader
 import com.bennybar.luli_for_reddit.feature.feed.LetterAvatar
 import com.bennybar.luli_for_reddit.feature.feed.Async
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.semantics.Role
@@ -163,14 +164,16 @@ import com.bennybar.luli_for_reddit.ui.Overlays
 /** Prefs flag: have we shown the one-time notifications suggestion? */
 private const val NOTIF_PROMPTED_PREF = "notifyInboxPrompted"
 
-private class NavItem(val off: ImageVector, val on: ImageVector, val label: String)
+private class NavItem(val off: ImageVector, val on: ImageVector, val analyticsLabel: String, private val labelZh: String) {
+    val label: String get() = tr(analyticsLabel, labelZh)
+}
 
 private val navItems = listOf(
-    NavItem(com.bennybar.luli_for_reddit.ui.HomeOutlinedIcon, com.bennybar.luli_for_reddit.ui.HomeFilledIcon, "Home"),
-    NavItem(Icons.Outlined.Explore, Icons.Rounded.Explore, "Explore"),
-    NavItem(Icons.Rounded.MailOutline, Icons.Rounded.Mail, "Inbox"),
-    NavItem(Icons.Outlined.AccountCircle, Icons.Rounded.AccountCircle, "Profile"),
-    NavItem(Icons.Outlined.Newspaper, Icons.Rounded.Newspaper, "Digest"), // 4: Settings › Show Digest in › Bottom tab
+    NavItem(com.bennybar.luli_for_reddit.ui.HomeOutlinedIcon, com.bennybar.luli_for_reddit.ui.HomeFilledIcon, "Home", "首页"),
+    NavItem(Icons.Outlined.Explore, Icons.Rounded.Explore, "Explore", "发现"),
+    NavItem(Icons.Rounded.MailOutline, Icons.Rounded.Mail, "Inbox", "收件箱"),
+    NavItem(Icons.Outlined.AccountCircle, Icons.Rounded.AccountCircle, "Profile", "个人资料"),
+    NavItem(Icons.Outlined.Newspaper, Icons.Rounded.Newspaper, "Digest", "精选摘要"), // 4: Settings › Show Digest in › Bottom tab
 )
 
 /**
@@ -192,7 +195,7 @@ fun HomeScreen() {
     val context = LocalContext.current
     var index by rememberSaveable { mutableIntStateOf(0) }
     // Screen stats: which tab, by its name only.
-    LaunchedEffect(index) { com.bennybar.luli_for_reddit.core.Analytics.homeTab(if (index == 0) "Posts" else navItems[index].label) }
+    LaunchedEffect(index) { com.bennybar.luli_for_reddit.core.Analytics.homeTab(if (index == 0) "Posts" else navItems[index].analyticsLabel) }
     var chrome by rememberSaveable { mutableStateOf(true) }
     var lastExploreTap by remember { mutableLongStateOf(0L) }
     val unread by app.inbox.unreadCount.collectAsStateWithLifecycle()
@@ -640,7 +643,7 @@ private fun SideBar(selected: Int, current: Route?, unread: Int, open: Boolean, 
             if (username == null) {
                 Text("Ilay", Modifier.padding(start = 16.dp, top = 20.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Browsing without an account",
+                    tr("Browsing without an account", "无账户浏览"),
                     Modifier.padding(start = 16.dp, top = 2.dp, bottom = 16.dp),
                     color = cs.onSurfaceVariant,
                 )
@@ -673,7 +676,7 @@ private fun SideBar(selected: Int, current: Route?, unread: Int, open: Boolean, 
                         )
                         me?.let {
                             Text(
-                                "${compactNumber(it.linkKarma + it.commentKarma)} karma",
+                                "${compactNumber(it.linkKarma + it.commentKarma)} ${tr("karma", "声望")}",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = cs.onSurfaceVariant,
                             )
@@ -696,7 +699,7 @@ private fun SideBar(selected: Int, current: Route?, unread: Int, open: Boolean, 
             // The Digest, while it's on: first, as it's a daily read (with the tabs when it's one).
             if (settings.digestEnabled && settings.digestPlace != 1 && username != null) {
                 SideBarRow(
-                    label = { Text("Digest") },
+                    label = { Text(tr("Digest", "精选摘要")) },
                     icon = { Icon(if (current == Route.Digest) Icons.Rounded.Newspaper else Icons.Outlined.Newspaper, null) },
                     selected = current == Route.Digest,
                     onClick = { onPick { if (current != Route.Digest) nav.openFromSideBar(Route.Digest) } },
@@ -709,13 +712,13 @@ private fun SideBar(selected: Int, current: Route?, unread: Int, open: Boolean, 
                     // Its switch in Data & storage hides it on Explore too.
                     SideBarItem.RECENTLY_VISITED -> if (settings.showRecentlyVisited) {
                         SideBarSubs(
-                            "Recently visited", recent, current, onPick,
-                            empty = "Subreddits you open will show here".takeIf { settings.trackHistory }, visits = visited.map { it.visits },
+                            tr("Recently visited", "最近访问"), recent, current, onPick,
+                            empty = tr("Subreddits you open will show here", "你打开过的社区会显示在这里").takeIf { settings.trackHistory }, visits = visited.map { it.visits },
                             // As on Explore (#280): long-press to take one off the list.
                             onLongClick = { sub ->
                                 scope.launch {
                                     val name = subredditName(sub.namePrefixed)
-                                    if (confirmDialog("Remove $name?", "It leaves Recently visited. Opening it again adds it back.", "Remove")) {
+                                    if (confirmDialog(tr("Remove $name?", "移除 $name？"), tr("It leaves Recently visited. Opening it again adds it back.", "它会从最近访问中移除。再次打开会重新加入。"), tr("Remove", "移除"))) {
                                         app.recentSubreddits.remove(sub.name)
                                     }
                                 }
@@ -724,7 +727,7 @@ private fun SideBar(selected: Int, current: Route?, unread: Int, open: Boolean, 
                         afterList = recent.isNotEmpty() || settings.trackHistory
                     }
                     SideBarItem.FAVORITES -> {
-                        SideBarSubs("Favorites", favorites, current, onPick)
+                        SideBarSubs(tr("Favorites", "收藏"), favorites, current, onPick)
                         afterList = favorites.isNotEmpty()
                     }
                     else -> {
@@ -1052,9 +1055,9 @@ private suspend fun maybeCheckUpdates(context: android.content.Context) {
     val download = Overlays.show<Boolean> { done ->
         AlertDialog(
             onDismissRequest = { done(null) },
-            title = { Text("Update available — v${info.version}") },
-            text = { UpdateNoticeText("A newer version of Ilay is available on GitHub.", info.notes) },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Later") } },
+            title = { Text(tr("Update available — v${info.version}", "发现新版本 — v${info.version}")) },
+            text = { UpdateNoticeText(tr("A newer version of Ilay is available on GitHub.", "GitHub 上有更新版本的 Ilay 可用。"), info.notes) },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Later", "稍后")) } },
             confirmButton = { Button(onClick = { done(true) }) { Text(updateButtonLabel()) } },
         )
     }
@@ -1077,17 +1080,21 @@ private suspend fun maybeSuggestNotifications() {
         AlertDialog(
             onDismissRequest = { done(null) },
             icon = { Icon(Icons.Outlined.NotificationsActive, null) },
-            title = { Text("Get notified of replies?") },
+            title = { Text(tr("Get notified of replies?", "开启回复通知？")) },
             text = {
                 Text(
-                    "Ilay can check your Reddit inbox in the background (about every 15 " +
-                        "minutes) and notify you of replies, mentions and messages.\n\n" +
-                        "It uses simple polling — no Firebase or tracking. You can change " +
-                        "this anytime in Settings.",
+                    tr(
+                        "Ilay can check your Reddit inbox in the background (about every 15 " +
+                            "minutes) and notify you of replies, mentions and messages.\n\n" +
+                            "It uses simple polling — no Firebase or tracking. You can change " +
+                            "this anytime in Settings.",
+                        "Ilay 可以在后台定期检查你的 Reddit 收件箱（约每 15 分钟一次），并通知你新的回复、提及和私信。\n\n" +
+                            "它仅使用简单轮询，不含 Firebase 或任何追踪。你随时可以在设置中更改。",
+                    ),
                 )
             },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Not now") } },
-            confirmButton = { Button(onClick = { done(true) }) { Text("Enable") } },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Not now", "暂不")) } },
+            confirmButton = { Button(onClick = { done(true) }) { Text(tr("Enable", "开启")) } },
         )
     }
     if (enable != true) return

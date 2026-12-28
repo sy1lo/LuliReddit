@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.settings.ExploreSection
 import com.bennybar.luli_for_reddit.ui.Overlays
 import com.bennybar.luli_for_reddit.ui.switchThumb
@@ -33,24 +34,30 @@ internal fun showExploreSections() {
         OverlaySheet<Unit>(done = { dismiss() }) { _ ->
             val s by app.settings.state.collectAsStateWithLifecycle()
             val items = s.exploreSections
-            SectionHeader("Explore sections", "In this order; your communities stay last")
+            SectionHeader(
+                tr("Explore sections", "探索版块"),
+                tr("In this order; your communities stay last", "按此顺序显示；你的社区始终在最后"),
+            )
             items.forEachIndexed { i, entry ->
                 key(entry.section) {
                     SettingTile(
                         entry.section.label,
                         subtitle = if (entry.section == ExploreSection.RECENTLY_VISITED && !s.showRecentlyVisited) {
-                            "Hidden everywhere while Data & storage › Recently visited is off"
+                            tr(
+                                "Hidden everywhere while Data & storage › Recently visited is off",
+                                "当“数据与存储 › 最近访问”关闭时，所有位置均会隐藏",
+                            )
                         } else null,
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(
                                     onClick = { app.settings.setExploreSections(items.toMutableList().apply { add(i - 1, removeAt(i)) }) },
                                     enabled = i > 0,
-                                ) { Icon(Icons.Rounded.KeyboardArrowUp, "Move up") }
+                                ) { Icon(Icons.Rounded.KeyboardArrowUp, tr("Move up", "上移")) }
                                 IconButton(
                                     onClick = { app.settings.setExploreSections(items.toMutableList().apply { add(i + 1, removeAt(i)) }) },
                                     enabled = i < items.lastIndex,
-                                ) { Icon(Icons.Rounded.KeyboardArrowDown, "Move down") }
+                                ) { Icon(Icons.Rounded.KeyboardArrowDown, tr("Move down", "下移")) }
                                 Switch(
                                     checked = entry.shown,
                                     onCheckedChange = { v -> app.settings.setExploreSections(items.toMutableList().apply { set(i, entry.copy(shown = v)) }) },
@@ -61,7 +68,7 @@ internal fun showExploreSections() {
                     )
                 }
             }
-            TextButton(onClick = { app.settings.setExploreSections(null) }, Modifier.padding(start = 12.dp)) { Text("Reset to default") }
+            TextButton(onClick = { app.settings.setExploreSections(null) }, Modifier.padding(start = 12.dp)) { Text(tr("Reset to default", "恢复默认")) }
             Spacer(Modifier.height(12.dp))
         }
     }

@@ -63,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.L10n
 import com.bennybar.luli_for_reddit.core.routeForRedditUrl
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.nav.Route
 
@@ -102,7 +104,7 @@ fun HistoryScreen() {
     val header = rememberPageHeader(listState)
     // Search lives in the bar: with the big header a 🔍 that opens a field across it (#247),
     // with the Full bar the tabs' round search bar (#285).
-    val barSearch = rememberBarSearch("Search history", queryState)
+    val barSearch = rememberBarSearch(tr("Search history", "搜索历史记录"), queryState)
     var noteShown by remember { mutableStateOf(app.prefs.getBool("historyNoteDismissed") != true) } // closed once, gone for good (#119)
     val removeColor = cs.error
     // The day each entry was read, in order (#159); legacy entries with no time come last.
@@ -144,20 +146,23 @@ fun HistoryScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Recently viewed posts are stored only on this device — Reddit does not sync viewing history to third-party apps.",
+                        tr(
+                            "Recently viewed posts are stored only on this device — Reddit does not sync viewing history to third-party apps.",
+                            "最近浏览的帖子仅保存在本设备上——Reddit 不会将浏览历史同步至第三方应用。",
+                        ),
                         Modifier.weight(1f).padding(vertical = 12.dp),
                         fontSize = 12.sp,
                         color = cs.onSurfaceVariant,
                     )
                     IconButton(onClick = { noteShown = false; app.prefs.setBool("historyNoteDismissed", true) }) {
-                        Icon(Icons.Rounded.Close, "Close", tint = cs.onSurfaceVariant)
+                        Icon(Icons.Rounded.Close, tr("Close", "关闭"), tint = cs.onSurfaceVariant)
                     }
                 }
             }
             val empty = when {
-                history.isEmpty() -> "No history yet"
-                visible.isEmpty() -> "NSFW posts are hidden"
-                filtered.isEmpty() -> "No matches"
+                history.isEmpty() -> tr("No history yet", "暂无历史记录")
+                visible.isEmpty() -> tr("NSFW posts are hidden", "已隐藏 NSFW 帖子")
+                filtered.isEmpty() -> tr("No matches", "没有匹配的内容")
                 else -> null
             }
             if (empty != null) item(key = "empty") {
@@ -178,7 +183,7 @@ fun HistoryScreen() {
                     val spec = remember(e.id) { SwipeSpec(Icons.Rounded.DeleteOutline, removeColor, removes = true) {
                         app.history.removeViewed(e.id)
                         // Swiped by accident: Undo puts it back (#154).
-                        nav.showSnackbar("Removed from History", actionLabel = "Undo") { app.history.restore(e) }
+                        nav.showSnackbar(tr("Removed from History", "已从历史记录中移除"), actionLabel = tr("Undo", "撤销")) { app.history.restore(e) }
                     } }
                     Box(
                         Modifier
@@ -212,28 +217,28 @@ fun HistoryScreen() {
         }
         HidingTopBar(bar) {
             if (selecting) BloomTopBar(
-                "${selected.size} selected",
-                navigation = { IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Rounded.Close, "Cancel selection") } },
+                tr("${selected.size} selected", "已选 ${selected.size} 项"),
+                navigation = { IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Rounded.Close, tr("Cancel selection", "取消选择")) } },
                 actions = {
                     IconButton(onClick = {
                         val gone = history.filter { it.id in selected }
                         selected = emptySet()
                         gone.forEach { app.history.removeViewed(it.id) }
-                        nav.showSnackbar("Removed ${gone.size} from History", actionLabel = "Undo") { gone.forEach(app.history::restore) }
-                    }) { Icon(Icons.Rounded.DeleteOutline, "Remove from History") }
+                        nav.showSnackbar(tr("Removed ${gone.size} from History", "已从历史记录中移除 ${gone.size} 项"), actionLabel = tr("Undo", "撤销")) { gone.forEach(app.history::restore) }
+                    }) { Icon(Icons.Rounded.DeleteOutline, tr("Remove from History", "从历史记录中移除")) }
                 },
             ) else BloomTopBar(
-                "History",
+                tr("History", "历史记录"),
                 collapsing = header,
                 search = barSearch.takeIf { visible.isNotEmpty() },
                 actions = {
                         if (subs.isNotEmpty()) {
                             Box {
                                 IconButton(onClick = { filterOpen = true }) {
-                                    Icon(if (subFilter == null) Icons.Rounded.FilterList else Icons.Rounded.FilterAlt, "Filter by subreddit")
+                                    Icon(if (subFilter == null) Icons.Rounded.FilterList else Icons.Rounded.FilterAlt, tr("Filter by subreddit", "按社区筛选"))
                                 }
                                 DropdownMenu(filterOpen, onDismissRequest = { filterOpen = false }) {
-                                    DropdownMenuItem(text = { Text("All subreddits") }, onClick = {
+                                    DropdownMenuItem(text = { Text(tr("All subreddits", "所有社区")) }, onClick = {
                                         filterOpen = false
                                         subFilterRaw = null
                                     })
@@ -248,19 +253,19 @@ fun HistoryScreen() {
                         }
                         if (history.isNotEmpty()) {
                             Box {
-                                IconButton(onClick = { clearOpen = true }) { Icon(Icons.Rounded.DeleteOutline, "Clear history") }
+                                IconButton(onClick = { clearOpen = true }) { Icon(Icons.Rounded.DeleteOutline, tr("Clear history", "清空历史记录")) }
                                 DropdownMenu(clearOpen, onDismissRequest = { clearOpen = false }) {
-                                    DropdownMenuItem(text = { Text("Clear older than 7 days") }, onClick = {
+                                    DropdownMenuItem(text = { Text(tr("Clear older than 7 days", "清空 7 天前的记录")) }, onClick = {
                                         clearOpen = false
                                         app.history.clearOlderThan(7 * DAY)
                                         app.recentSubreddits.clearOlderThan(7 * DAY)
                                     })
-                                    DropdownMenuItem(text = { Text("Clear older than 30 days") }, onClick = {
+                                    DropdownMenuItem(text = { Text(tr("Clear older than 30 days", "清空 30 天前的记录")) }, onClick = {
                                         clearOpen = false
                                         app.history.clearOlderThan(30 * DAY)
                                         app.recentSubreddits.clearOlderThan(30 * DAY)
                                     })
-                                    DropdownMenuItem(text = { Text("Clear all history") }, onClick = {
+                                    DropdownMenuItem(text = { Text(tr("Clear all history", "清空所有历史记录")) }, onClick = {
                                         clearOpen = false
                                         app.history.clear()
                                         app.recentSubreddits.clear()
@@ -308,7 +313,7 @@ private fun HistoryRow(
                     cameraDistance = 12f * density
                 }
                 .clip(CircleShape)
-                .clickable(onClickLabel = if (selected) "Unselect" else "Select", onClick = onSelect),
+                .clickable(onClickLabel = if (selected) tr("Unselect", "取消选择") else tr("Select", "选择"), onClick = onSelect),
             contentAlignment = Alignment.Center,
         ) {
             // Both faces stay put (the picture doesn't reload on the way back); the turn
@@ -333,7 +338,7 @@ private fun HistoryRow(
                 Box(Modifier.weight(1f)) {
                     Text(
                         subredditName(e.subreddit),
-                        Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Open community", onClick = onSubreddit),
+                        Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = tr("Open community", "打开社区"), onClick = onSubreddit),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = cs.primary,
@@ -350,13 +355,25 @@ private fun HistoryRow(
 }
 
 /** A History day's header (#159): Today, Yesterday, the weekday within a week, then the date. */
-internal fun historyDayLabel(day: LocalDate?, today: LocalDate, locale: Locale = Locale.getDefault()): String = when {
-    day == null -> "Earlier"
-    day == today -> "Today"
-    day == today.minusDays(1) -> "Yesterday"
-    day.isAfter(today.minusDays(7)) && !day.isAfter(today) -> day.format(DateTimeFormatter.ofPattern("EEEE", locale))
-    day.year == today.year -> day.format(DateTimeFormatter.ofPattern("EEE, MMM d", locale))
-    else -> day.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))
+internal fun historyDayLabel(day: LocalDate?, today: LocalDate, locale: Locale = Locale.getDefault()): String {
+    if (L10n.isZh) {
+        return when {
+            day == null -> "更早"
+            day == today -> "今天"
+            day == today.minusDays(1) -> "昨天"
+            day.isAfter(today.minusDays(7)) && !day.isAfter(today) -> day.format(DateTimeFormatter.ofPattern("EEEE", Locale.SIMPLIFIED_CHINESE))
+            day.year == today.year -> day.format(DateTimeFormatter.ofPattern("M月d日", Locale.SIMPLIFIED_CHINESE))
+            else -> day.format(DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.SIMPLIFIED_CHINESE))
+        }
+    }
+    return when {
+        day == null -> "Earlier"
+        day == today -> "Today"
+        day == today.minusDays(1) -> "Yesterday"
+        day.isAfter(today.minusDays(7)) && !day.isAfter(today) -> day.format(DateTimeFormatter.ofPattern("EEEE", locale))
+        day.year == today.year -> day.format(DateTimeFormatter.ofPattern("EEE, MMM d", locale))
+        else -> day.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))
+    }
 }
 
 private const val DAY = 24 * 60 * 60 * 1000L

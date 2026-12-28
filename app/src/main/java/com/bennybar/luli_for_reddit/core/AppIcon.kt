@@ -10,14 +10,16 @@ import com.bennybar.luli_for_reddit.R
  * <activity-alias> in the manifest; exactly one is enabled at a time. The
  * default keeps the `.MainActivity` component name the Flutter build used.
  */
-enum class AppIcon(val key: String, val label: String, val alias: String, val background: Int, val foreground: Int) {
-    VIOLET("violet", "Violet", ".MainActivity", R.drawable.ic_icon_bg_violet, R.drawable.ic_icon_fg_violet),
-    OCEAN("ocean", "Ocean", ".IconOcean", R.drawable.ic_icon_bg_ocean, R.drawable.ic_icon_fg_ocean),
-    FOREST("forest", "Forest", ".IconForest", R.drawable.ic_icon_bg_forest, R.drawable.ic_icon_fg_forest),
-    SUNSET("sunset", "Sunset", ".IconSunset", R.drawable.ic_icon_bg_sunset, R.drawable.ic_icon_fg_sunset),
-    MIDNIGHT("midnight", "Midnight", ".IconMidnight", R.drawable.ic_icon_bg_midnight, R.drawable.ic_icon_fg_midnight),
+enum class AppIcon(val key: String, private val labelEn: String, private val labelZh: String, val alias: String, val background: Int, val foreground: Int) {
+    VIOLET("violet", "Violet", "紫罗兰", ".MainActivity", R.drawable.ic_icon_bg_violet, R.drawable.ic_icon_fg_violet),
+    OCEAN("ocean", "Ocean", "海洋蓝", ".IconOcean", R.drawable.ic_icon_bg_ocean, R.drawable.ic_icon_fg_ocean),
+    FOREST("forest", "Forest", "森林绿", ".IconForest", R.drawable.ic_icon_bg_forest, R.drawable.ic_icon_fg_forest),
+    SUNSET("sunset", "Sunset", "日落橙", ".IconSunset", R.drawable.ic_icon_bg_sunset, R.drawable.ic_icon_fg_sunset),
+    MIDNIGHT("midnight", "Midnight", "午夜黑", ".IconMidnight", R.drawable.ic_icon_bg_midnight, R.drawable.ic_icon_fg_midnight),
     /** The mark in colour on white, like Google's own app icons. */
-    WHITE("white", "White", ".IconWhite", R.drawable.ic_icon_bg_white, R.drawable.ic_icon_fg_white);
+    WHITE("white", "White", "纯白", ".IconWhite", R.drawable.ic_icon_bg_white, R.drawable.ic_icon_fg_white);
+
+    val label: String get() = tr(labelEn, labelZh)
 
     companion object {
         fun parse(key: String?): AppIcon = entries.firstOrNull { it.key == key } ?: VIOLET

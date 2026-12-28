@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.AppIcon
 import com.bennybar.luli_for_reddit.core.Backup
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.settings.NAV_STYLES
 import com.bennybar.luli_for_reddit.feature.settings.SwitchTile
 import com.bennybar.luli_for_reddit.feature.settings.ThemeColorsContent
@@ -103,9 +104,9 @@ fun SetupScreen() {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().navigationBarsPadding()) {
         if (step > 0) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                IconButton(onClick = { step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 LinearProgressIndicator(progress = { step / last.toFloat() }, Modifier.weight(1f).padding(horizontal = 8.dp))
-                TextButton(onClick = ::finish) { Text("Skip") }
+                TextButton(onClick = ::finish) { Text(tr("Skip", "跳过")) }
             }
         }
         AnimatedContent(
@@ -120,13 +121,26 @@ fun SetupScreen() {
             when (page) {
                 0 -> Welcome { step = 1 }
                 1 -> Restore(onRestored = ::finish) { step = 2 }
-                2 -> Page("Make it yours", "Light or dark, your colour, and how it spreads. All of it is in Settings later too.", { step = 3 }) {
+                2 -> Page(
+                    tr("Make it yours", "打造专属风格"),
+                    tr("Light or dark, your colour, and how it spreads. All of it is in Settings later too.", "浅色或深色模式、主题色及其应用范围。这些稍后也可以在设置中修改。"),
+                    { step = 3 },
+                ) {
                     ThemeColorsContent()
                 }
-                3 -> Page("Getting around", "How you move between Posts, Explore, Inbox and Profile, and how posts look.", { step = 4 }) {
+                3 -> Page(
+                    tr("Getting around", "导航与布局"),
+                    tr("How you move between Posts, Explore, Inbox and Profile, and how posts look.", "选择如何在帖子、发现、收件箱和个人资料之间切换，以及帖子的显示样式。"),
+                    { step = 4 },
+                ) {
                     Layout()
                 }
-                else -> Page("Your front page", "What Posts shows first. You can switch between them any time.", ::finish, next = "Sign in") {
+                else -> Page(
+                    tr("Your front page", "你的首页"),
+                    tr("What Posts shows first. You can switch between them any time.", "设置帖子页面默认显示的内容。你随时可以切换。"),
+                    ::finish,
+                    next = tr("Sign in", "登录"),
+                ) {
                     Feed()
                 }
             }
@@ -145,16 +159,16 @@ private fun Welcome(onNext: () -> Unit) {
         Spacer(Modifier.weight(1f))
         AppIconPreview(AppIcon.parse(app.settings.value.appIcon), 96.dp)
         Spacer(Modifier.height(24.dp))
-        Text("Welcome to Ilay", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("Welcome to Ilay", "欢迎使用 Ilay"), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Text(
-            "A calm, fast way to read Reddit. A few quick choices and you're in.",
+            tr("A calm, fast way to read Reddit. A few quick choices and you're in.", "安静、流畅地浏览 Reddit。只需几步简单设置即可开始。"),
             style = MaterialTheme.typography.bodyLarge,
             color = cs.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.weight(1f))
-        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Get started") }
+        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(tr("Get started", "开始使用")) }
     }
 }
 
@@ -169,17 +183,26 @@ private fun Restore(onRestored: () -> Unit, onSkip: () -> Unit) {
             try {
                 val text = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                } ?: error("The file couldn't be read.")
+                } ?: error(tr("The file couldn't be read.", "无法读取该文件。"))
                 val n = Backup.import(app.prefs, text)
                 reloadLocalData()
-                infoDialog("Restore complete", "Imported $n settings. Restart Ilay to apply everything.", close = "OK")
+                infoDialog(
+                    tr("Restore complete", "恢复完成"),
+                    tr("Imported $n settings. Restart Ilay to apply everything.", "已导入 $n 项设置。重启 Ilay 以应用全部更改。"),
+                    close = tr("OK", "确定"),
+                )
                 onRestored()
             } catch (e: Exception) {
-                app.navigatorOrNull?.showSnackbar("Restore failed: ${e.message ?: e}")
+                app.navigatorOrNull?.showSnackbar(tr("Restore failed: ${e.message ?: e}", "恢复失败：${e.message ?: e}"))
             }
         }
     }
-    Page("Coming from another phone?", "Restore an Ilay backup to bring your settings, For You and history. Sign-in and keys aren't in backups.", onSkip, next = "I don't have a backup") {
+    Page(
+        tr("Coming from another phone?", "从另一台手机迁移？"),
+        tr("Restore an Ilay backup to bring your settings, For You and history. Sign-in and keys aren't in backups.", "恢复 Ilay 备份以迁移你的设置、“为你推荐”偏好和浏览历史。备份不包含登录状态和密钥。"),
+        onSkip,
+        next = tr("I don't have a backup", "我没有备份"),
+    ) {
         Spacer(Modifier.height(24.dp))
         OutlinedButton(
             onClick = { runCatching { pick.launch(arrayOf("application/json", "application/octet-stream", "text/*")) } },
@@ -187,7 +210,7 @@ private fun Restore(onRestored: () -> Unit, onSkip: () -> Unit) {
         ) {
             Icon(Icons.Rounded.Restore, null)
             Spacer(Modifier.width(10.dp))
-            Text("Restore a backup")
+            Text(tr("Restore a backup", "恢复备份"))
         }
     }
 }
@@ -196,11 +219,11 @@ private fun Restore(onRestored: () -> Unit, onSkip: () -> Unit) {
 @Composable
 private fun Layout() {
     val s by app.settings.state.collectAsStateWithLifecycle()
-    Label("Navigation")
+    Label(tr("Navigation", "导航"))
     NAV_STYLES.forEachIndexed { i, (title, description) ->
         Choice(title, description, s.navStyle == i) { app.settings.setNavStyle(i) }
     }
-    Label("Posts")
+    Label(tr("Posts", "帖子"))
     for (d in PostDisplay.entries) {
         Choice(d.label, null, s.postDisplay == d, d.icon) { app.settings.setPostDisplay(d) }
     }
@@ -213,13 +236,13 @@ private fun Feed() {
     val ctrl = app.settings
     val scope = rememberCoroutineScope()
     SwitchTile(
-        "For You",
-        "Ilay picks posts from your subscriptions and what you read, instead of Reddit's Best",
+        tr("For You", "为你推荐"),
+        tr("Ilay picks posts from your subscriptions and what you read, instead of Reddit's Best", "Ilay 会根据你的订阅和阅读习惯挑选帖子，替代 Reddit 默认的最佳排序"),
         Icons.Rounded.AutoAwesome, s.forYouFeed, onChange = ctrl::setForYouFeed,
     )
     SwitchTile(
-        "Reddit Home (experimental)",
-        "Your real reddit.com Home feed, with the website sign-in",
+        tr("Reddit Home (experimental)", "Reddit 首页（实验性）"),
+        tr("Your real reddit.com Home feed, with the website sign-in", "通过网页登录加载你真实的 reddit.com 首页动态"),
         Icons.Rounded.WarningAmber, s.redditHomeAllowed,
         accent = homeAmber(),
         onChange = { v ->
@@ -229,8 +252,8 @@ private fun Feed() {
     )
     if (s.redditHomeAllowed) {
         SwitchTile(
-            "Blend (Beta)",
-            "For You also ranks your Reddit Home: Reddit's recommendations, under your For You choices",
+            tr("Blend (Beta)", "混合模式（测试版）"),
+            tr("For You also ranks your Reddit Home: Reddit's recommendations, under your For You choices", "“为你推荐”同时会排序你的 Reddit 首页：按你的偏好展示 Reddit 推荐内容"),
             Icons.Rounded.Merge, s.forYouFeed && s.blendHome,
         ) { v ->
             ctrl.setBlendHome(v)
@@ -241,7 +264,7 @@ private fun Feed() {
 
 /** A step: its title and why, its content (scrolling), and the button on to the next. */
 @Composable
-private fun Page(title: String, subtitle: String, onNext: () -> Unit, next: String = "Next", content: @Composable () -> Unit) {
+private fun Page(title: String, subtitle: String, onNext: () -> Unit, next: String = tr("Next", "下一步"), content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 8.dp)) {

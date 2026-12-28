@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.bennybar.luli_for_reddit.core.tr
 
 /** A text edit result: new text + selection. */
 data class MdEdit(val text: String, val selStart: Int, val selEnd: Int)
@@ -119,13 +120,13 @@ fun MarkdownToolbar(value: TextFieldValue, onValueChange: (TextFieldValue) -> Un
     }
 
     Row(modifier.height(40.dp).horizontalScroll(rememberScrollState())) {
-        btn(Icons.Rounded.FormatBold, "Bold") { wrap("**", "**", "bold") }
-        btn(Icons.Rounded.FormatItalic, "Italic") { wrap("*", "*", "italic") }
-        btn(Icons.Rounded.FormatStrikethrough, "Strikethrough") { wrap("~~", "~~", "text") }
-        btn(Icons.Rounded.Link, "Link") { wrap("[", "](https://)", "text") }
-        btn(Icons.Rounded.FormatQuote, "Quote") { prefix("> ") }
-        btn(Icons.AutoMirrored.Rounded.FormatListBulleted, "List") { prefix("- ") }
-        btn(Icons.Rounded.VisibilityOff, "Spoiler") { wrap(">!", "!<", "spoiler") }
-        btn(Icons.Rounded.Code, "Code") { wrap("`", "`", "code") }
+        btn(Icons.Rounded.FormatBold, tr("Bold", "粗体")) { wrap("**", "**", tr("bold", "粗体")) }
+        btn(Icons.Rounded.FormatItalic, tr("Italic", "斜体")) { wrap("*", "*", tr("italic", "斜体")) }
+        btn(Icons.Rounded.FormatStrikethrough, tr("Strikethrough", "删除线")) { wrap("~~", "~~", tr("text", "文本")) }
+        btn(Icons.Rounded.Link, tr("Link", "链接")) { wrap("[", "](https://)", tr("text", "文本")) }
+        btn(Icons.Rounded.FormatQuote, tr("Quote", "引用")) { prefix("> ") }
+        btn(Icons.AutoMirrored.Rounded.FormatListBulleted, tr("List", "列表")) { prefix("- ") }
+        btn(Icons.Rounded.VisibilityOff, tr("Spoiler", "剧透")) { wrap(">!", "!<", tr("spoiler", "剧透")) }
+        btn(Icons.Rounded.Code, tr("Code", "代码")) { wrap("`", "`", tr("code", "代码")) }
     }
 }

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.timeAgoPhrase
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BloomTopBar
 import com.bennybar.luli_for_reddit.feature.feed.HidingTopBar
 import com.bennybar.luli_for_reddit.feature.feed.PostCard
@@ -105,7 +106,7 @@ fun DigestScreen(tab: Boolean = false, selected: Boolean = true, reselect: Int =
             ) { digestRows(v) }
         }
         // A tab has ☰ (with the side bar) where a page has ←.
-        HidingTopBar(bar) { if (tab) BloomTopBar("Digest", navigation = { SideBarButton() }, collapsing = header) else BloomTopBar("Digest", collapsing = header) }
+        HidingTopBar(bar) { if (tab) BloomTopBar(tr("Digest", "精选摘要"), navigation = { SideBarButton() }, collapsing = header) else BloomTopBar(tr("Digest", "精选摘要"), collapsing = header) }
     }
 }
 
@@ -143,11 +144,11 @@ class DigestView internal constructor(private val scope: CoroutineScope, private
                 outcome = out
                 if (!manual) return@launch
                 when (out) {
-                    DigestModule.Outcome.UpToDate -> nav.showSnackbar("Up to date")
+                    DigestModule.Outcome.UpToDate -> nav.showSnackbar(tr("Up to date", "已是最新"))
                     is DigestModule.Outcome.Updated -> nav.showSnackbar(
-                        if (rebuild) "Rebuilt" else if (out.added == 0) "Nothing new yet" else "${out.added} new",
+                        if (rebuild) tr("Rebuilt", "已重新生成") else if (out.added == 0) tr("Nothing new yet", "暂无新内容") else tr("${out.added} new", "新增 ${out.added} 篇"),
                     )
-                    is DigestModule.Outcome.Failed -> nav.showSnackbar("Couldn't refresh: ${friendlyError(out.error)}")
+                    is DigestModule.Outcome.Failed -> nav.showSnackbar(tr("Couldn't refresh: ${friendlyError(out.error)}", "刷新失败：${friendlyError(out.error)}"))
                     else -> {}
                 }
             } finally {
@@ -160,22 +161,22 @@ class DigestView internal constructor(private val scope: CoroutineScope, private
         val id = item.post.id
         // Read: off the list at once (Show read off), as a hidden card in the feed; Undo brings it back.
         app.history.markViewed(item.post)
-        nav.showSnackbar("Marked read", actionLabel = "Undo") { app.history.removeViewed(id) }
+        nav.showSnackbar(tr("Marked read", "已标记为已读"), actionLabel = tr("Undo", "撤销")) { app.history.removeViewed(id) }
     }
 
     fun markUnread(item: DigestItem) {
         app.history.removeViewed(item.post.id)
-        nav.showSnackbar("Marked unread")
+        nav.showSnackbar(tr("Marked unread", "已标记为未读"))
     }
 
     fun menu() = scope.launch {
         val s = app.settings.value
         val choice = pickOption(
             listOf(
-                PickOption(0, if (s.digestShowRead) "Hide read" else "Show read", icon = if (s.digestShowRead) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility),
-                PickOption(1, "Previous digests", icon = Icons.Rounded.History),
-                PickOption(2, "Rebuild today's digest", icon = Icons.Rounded.RestartAlt),
-                PickOption(3, "Digest settings", icon = Icons.Outlined.Settings),
+                PickOption(0, if (s.digestShowRead) tr("Hide read", "隐藏已读") else tr("Show read", "显示已读"), icon = if (s.digestShowRead) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility),
+                PickOption(1, tr("Previous digests", "往期精选摘要"), icon = Icons.Rounded.History),
+                PickOption(2, tr("Rebuild today's digest", "重新生成今日精选摘要"), icon = Icons.Rounded.RestartAlt),
+                PickOption(3, tr("Digest settings", "精选摘要设置"), icon = Icons.Outlined.Settings),
             ),
             null,
         ) ?: return@launch
@@ -184,15 +185,15 @@ class DigestView internal constructor(private val scope: CoroutineScope, private
             1 -> {
                 val today = LocalDate.now()
                 val picked = pickOption(
-                    days.map { d -> PickOption(d.day, historyDayLabel(LocalDate.parse(d.day), today), "${d.items.size} post${if (d.items.size == 1) "" else "s"}") },
+                    days.map { d -> PickOption(d.day, historyDayLabel(LocalDate.parse(d.day), today), tr("${d.items.size} post${if (d.items.size == 1) "" else "s"}", "${d.items.size} 篇帖子")) },
                     day ?: app.digest.today(),
                 ) ?: return@launch
                 day = picked.takeIf { it != app.digest.today() }
             }
             2 -> if (confirmDialog(
-                    "Rebuild today's digest?",
-                    "Today's digest starts over from the posts on Reddit now. Posts it already showed may not come back.",
-                    "Rebuild",
+                    tr("Rebuild today's digest?", "重新生成今日精选摘要？"),
+                    tr("Today's digest starts over from the posts on Reddit now. Posts it already showed may not come back.", "将根据 Reddit 当前帖子重新生成今日精选摘要。之前已显示过的帖子可能不会再次出现。"),
+                    tr("Rebuild", "重新生成"),
                 )
             ) refresh(manual = true, rebuild = true)
             3 -> nav.push(Route.SettingsSection("Digest"))
@@ -234,7 +235,7 @@ fun LazyListScope.digestRows(v: DigestView) {
     val d = v.days.firstOrNull { it.day == (v.day ?: today) }
     item(key = "digest_head", contentType = "digest_head") { DigestHead(v, d) }
     if (d?.aiFailed == true) item(key = "digest_ai_failed") {
-        DigestNote("AI wasn't available; picked by activity")
+        DigestNote(tr("AI wasn't available; picked by activity", "AI 暂不可用，已按热度筛选"))
     }
     d?.overview?.takeIf { v.showOverview }?.let { text ->
         item(key = "digest_overview") { DigestOverview(text) }
@@ -243,14 +244,14 @@ fun LazyListScope.digestRows(v: DigestView) {
         val out = v.outcome
         when {
             out is DigestModule.Outcome.SignedOut -> item(key = "digest_state") {
-                DigestMessage("Sign in to get your digest", "It's built from communities you follow.")
+                DigestMessage(tr("Sign in to get your digest", "登录后查看你的精选摘要"), tr("It's built from communities you follow.", "内容精选自你关注的社区。"))
             }
             out is DigestModule.Outcome.NoCommunities -> item(key = "digest_state") {
                 val nav = LocalNavigator.current
                 DigestMessage(
-                    "No communities yet",
-                    "Star a few favourites in your subscriptions, or choose the communities in Digest settings.",
-                    "Choose communities",
+                    tr("No communities yet", "暂无社区"),
+                    tr("Star a few favourites in your subscriptions, or choose the communities in Digest settings.", "请在订阅中收藏几个社区，或在精选摘要设置中选择社区。"),
+                    tr("Choose communities", "选择社区"),
                 ) { nav.push(Route.SettingsSection("Digest")) }
             }
             out is DigestModule.Outcome.Failed && !v.building -> item(key = "digest_state") {
@@ -262,7 +263,7 @@ fun LazyListScope.digestRows(v: DigestView) {
     }
     if (d.items.isEmpty()) {
         item(key = "digest_state") {
-            DigestMessage("Nothing notable today", "No post stands out in your communities yet. Pull down to check again later.")
+            DigestMessage(tr("Nothing notable today", "今日暂无精选内容"), tr("No post stands out in your communities yet. Pull down to check again later.", "你关注的社区中暂时没有特别突出的帖子，稍后可下拉刷新。"))
         }
         return
     }
@@ -271,7 +272,7 @@ fun LazyListScope.digestRows(v: DigestView) {
     val shown = d.items.filter { v.showRead || it.post.id !in v.readIds }
     if (shown.isEmpty()) {
         item(key = "digest_state") {
-            DigestMessage("You're all caught up", "You've read everything in this digest.", "Show read") {
+            DigestMessage(tr("You're all caught up", "已全部读完"), tr("You've read everything in this digest.", "你已读完本期精选摘要中的所有帖子。"), tr("Show read", "显示已读")) {
                 app.settings.setDigestShowRead(true)
             }
         }
@@ -288,19 +289,19 @@ fun LazyListScope.digestRows(v: DigestView) {
 @Composable
 private fun DigestHead(v: DigestView, d: DigestDay?) {
     val cs = MaterialTheme.colorScheme
-    val label = d?.let { historyDayLabel(LocalDate.parse(it.day), LocalDate.now()) } ?: "Today"
+    val label = d?.let { historyDayLabel(LocalDate.parse(it.day), LocalDate.now()) } ?: tr("Today", "今天")
     val detail = when {
         v.building && v.progress != null -> v.progress!!
-        d == null -> if (v.building) "Building your digest…" else ""
-        v.building -> "Checking for new posts…"
-        else -> "Updated ${timeAgoPhrase(d.refreshedAt)}"
+        d == null -> if (v.building) tr("Building your digest…", "正在生成精选摘要…") else ""
+        v.building -> tr("Checking for new posts…", "正在检查新帖子…")
+        else -> tr("Updated ${timeAgoPhrase(d.refreshedAt)}", "更新于 ${timeAgoPhrase(d.refreshedAt)}")
     }
     Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (detail.isNotEmpty()) Text(detail, fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
-        IconButton(onClick = { v.menu() }) { Icon(Icons.Rounded.MoreVert, "Digest menu") }
+        IconButton(onClick = { v.menu() }) { Icon(Icons.Rounded.MoreVert, tr("Digest menu", "精选摘要菜单")) }
     }
 }
 
@@ -320,7 +321,7 @@ private fun DigestCard(v: DigestView, item: DigestItem, isNew: Boolean) {
         Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (isNew) {
                 Text(
-                    "New",
+                    tr("New", "新"),
                     Modifier.background(cs.primaryContainer, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -351,7 +352,7 @@ private fun DigestOverview(text: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(16.dp), tint = cs.primary)
             Spacer(Modifier.width(6.dp))
-            Text("Today in your communities", style = MaterialTheme.typography.titleSmall, color = cs.primary)
+            Text(tr("Today in your communities", "今日社区概览"), style = MaterialTheme.typography.titleSmall, color = cs.primary)
         }
         Spacer(Modifier.height(6.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)

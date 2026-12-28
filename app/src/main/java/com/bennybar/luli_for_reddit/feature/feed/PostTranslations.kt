@@ -3,6 +3,7 @@ package com.bennybar.luli_for_reddit.feature.feed
 import kotlinx.coroutines.Job
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.Translate
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.post.snack
 import com.bennybar.luli_for_reddit.feature.settings.PickOption
 import com.bennybar.luli_for_reddit.feature.settings.pickOption
@@ -60,7 +61,7 @@ object PostTranslations {
                     // Out of quota, offline: not again for every card scrolled past, and said once.
                     pausedUntil = System.currentTimeMillis() + 60_000
                     waiting.clear()
-                    if (!told) snack("Couldn't translate titles: ${e.message}")
+                    if (!told) snack(tr("Couldn't translate titles: ${e.message}", "无法翻译标题：${e.message}"))
                     told = true
                 }
             }
@@ -80,22 +81,22 @@ object PostTranslations {
 
     private suspend fun translate(post: Post) {
         val ctx = app.context
-        val from = Translate.detect(ctx, "${post.title}\n${post.selftext}") ?: return snack("Couldn't tell which language this post is in")
+        val from = Translate.detect(ctx, "${post.title}\n${post.selftext}") ?: return snack(tr("Couldn't tell which language this post is in", "无法识别此帖子的语言"))
         val targets = Translate.targets(ctx, from)
         val to = when (targets.size) {
             0 -> return snack(Translate.noTargets(from))
             1 -> targets.single()
-            else -> pickOption(targets.map { PickOption(it, "Translate to ${Translate.languageName(it)}") }, null) ?: return
+            else -> pickOption(targets.map { PickOption(it, tr("Translate to ${Translate.languageName(it)}", "翻译为${Translate.languageName(it)}")) }, null) ?: return
         }
         // Only when it takes a moment: the phone's own is done at once.
-        val slow = app.scope.launch { delay(700); snack("Translating…") }
+        val slow = app.scope.launch { delay(700); snack(tr("Translating…", "正在翻译…")) }
         val out = try {
             // The whole text, as the post's page translates it: opened later, it's already there.
             Translate.translate(ctx, listOf(post.title, post.selftext).filter { it.isNotEmpty() }, from, to)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return snack("Couldn't translate: ${e.message}")
+            return snack(tr("Couldn't translate: ${e.message}", "无法翻译：${e.message}"))
         } finally {
             slow.cancel()
         }

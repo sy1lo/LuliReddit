@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.isImageUrl
 import com.bennybar.luli_for_reddit.core.isVideoUrl
 import com.bennybar.luli_for_reddit.core.net.Redgifs
@@ -128,7 +129,7 @@ fun externalVideoSource(p: Post): String {
         d.endsWith("vimeo.com") -> "Vimeo"
         d.endsWith("twitch.tv") -> "Twitch"
         d.endsWith("streamable.com") -> "Streamable"
-        else -> d.ifEmpty { "Video" }
+        else -> d.ifEmpty { tr("Video", "视频") }
     }
 }
 
@@ -157,7 +158,7 @@ suspend fun openPostVideo(nav: AppNavigator, post: Post, thumb: String? = null) 
             download = hd
         } else {
             // Say so, rather than leave it looking like the sound is broken (#323).
-            nav.showSnackbar("Couldn't reach RedGifs, so this is Reddit's copy, which has no sound")
+            nav.showSnackbar(tr("Couldn't reach RedGifs, so this is Reddit's copy, which has no sound", "无法连接 RedGifs，当前播放的是 Reddit 提供的无声版本"))
         }
     }
     // It grows out of the post's spot (#326), showing its still until the clip plays.
@@ -193,7 +194,7 @@ suspend fun downloadPostMedia(post: Post) {
             }
             // As the viewer's Download: an HLS playlist only when it's Reddit's own (#261).
             if (".m3u8" in download && Uri.parse(download).host != "v.redd.it") {
-                app.navigatorOrNull?.showSnackbar("This video can't be downloaded")
+                app.navigatorOrNull?.showSnackbar(tr("This video can't be downloaded", "此视频无法下载"))
                 return
             }
             saveMediaToGallery(download, isVideo = true, title = post.title)
@@ -257,7 +258,7 @@ fun GalleryM3Carousel(images: List<GalleryImage>, modifier: Modifier = Modifier,
                 AsyncImage(
                     // The first image shows [standIn] (the Reddit Home card's photo) until it loads.
                     model = rememberSizedRequest(images[i].url, decodeWidth, if (i == 0) standIn else null),
-                    contentDescription = "Image ${i + 1} of ${images.size}",
+                    contentDescription = tr("Image ${i + 1} of ${images.size}", "第 ${i + 1} 张图片，共 ${images.size} 张"),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().then(if (covered) Modifier.blur(24.dp) else Modifier),
                     onError = { failed = true },
@@ -416,7 +417,7 @@ private fun MediaCover(label: String, labelModifier: Modifier = Modifier, onReve
     ) {
         Icon(Icons.Rounded.VisibilityOff, null, Modifier.size(32.dp), tint = Color.White)
         Spacer(Modifier.height(8.dp))
-        Text("$label · tap to view", labelModifier, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("$label · tap to view", "$label · 点击查看"), labelModifier, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 

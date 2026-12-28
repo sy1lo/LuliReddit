@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.L10n
+import com.bennybar.luli_for_reddit.core.tr
 import kotlinx.coroutines.delay
 
 private val EaseInOutCubic = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1f)
@@ -113,12 +115,18 @@ fun HomeLoadingDeck(forYou: Boolean = false) {
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                if (found == 0) buildAnnotatedString { append(if (forYou) "Personalizing your feed…" else "Opening your Home…") }
+                if (found == 0) buildAnnotatedString { append(if (forYou) tr("Personalizing your feed…", "正在为你生成个性化推荐…") else tr("Opening your Home…", "正在打开你的主页…")) }
                 else buildAnnotatedString {
-                    append("Found ")
-                    withStyle(SpanStyle(color = cs.primary, fontWeight = FontWeight.ExtraBold)) { append("$found") }
-                    append(if (found == 1) " post" else " posts")
-                    append(if (forYou) " for you" else " in your Home")
+                    if (L10n.isZh) {
+                        append(if (forYou) "已为你找到 " else "已在主页找到 ")
+                        withStyle(SpanStyle(color = cs.primary, fontWeight = FontWeight.ExtraBold)) { append("$found") }
+                        append(" 篇帖子")
+                    } else {
+                        append("Found ")
+                        withStyle(SpanStyle(color = cs.primary, fontWeight = FontWeight.ExtraBold)) { append("$found") }
+                        append(if (found == 1) " post" else " posts")
+                        append(if (forYou) " for you" else " in your Home")
+                    }
                 },
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold,

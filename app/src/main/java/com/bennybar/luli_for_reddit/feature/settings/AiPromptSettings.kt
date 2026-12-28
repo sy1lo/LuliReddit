@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.post.SummaryPrompt
 import com.bennybar.luli_for_reddit.feature.post.SummaryPrompts
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -51,8 +52,8 @@ internal suspend fun pickSummaryStyle() {
     val s = app.settings.value
     val current = SummaryPrompts.resolve(s.aiSummaryStyle, s.aiSummaryPrompt, s.aiPrompts).id
     val options = SummaryPrompts.builtIns.map { PickOption(it.id, it.name) } +
-        s.aiPrompts.map { PickOption(it.id, it.name, "Your prompt") } +
-        PickOption(NEW_PROMPT, "New prompt…", "Write your own instructions", Icons.Rounded.Add)
+        s.aiPrompts.map { PickOption(it.id, it.name, tr("Your prompt", "你的提示词")) } +
+        PickOption(NEW_PROMPT, tr("New prompt…", "新建提示词…"), tr("Write your own instructions", "编写你自己的指令"), Icons.Rounded.Add)
     when (val picked = pickOption(options, current) ?: return) {
         NEW_PROMPT -> newPrompt(select = true)
         else -> if (picked.startsWith(SummaryPrompt.BUILT_IN)) {
@@ -68,18 +69,18 @@ internal suspend fun manageMyPrompts() {
     while (true) {
         val prompts = app.settings.value.aiPrompts
         val options = prompts.map { PickOption(it.id, it.name, it.instruction.take(80), Icons.Rounded.Edit) } +
-            PickOption(NEW_PROMPT, "New prompt…", null, Icons.Rounded.Add) +
-            PickOption(COPY_BUILT_IN, "Copy a built-in style…", "Start from TL;DR, Key points…", Icons.Rounded.ContentCopy)
+            PickOption(NEW_PROMPT, tr("New prompt…", "新建提示词…"), null, Icons.Rounded.Add) +
+            PickOption(COPY_BUILT_IN, tr("Copy a built-in style…", "复制内置风格…"), tr("Start from TL;DR, Key points…", "从 TL;DR、关键要点等开始…"), Icons.Rounded.ContentCopy)
         when (val picked = pickOption(options, null) ?: return) {
             NEW_PROMPT -> newPrompt(select = false)
             COPY_BUILT_IN -> {
                 val id = pickOption(SummaryPrompts.builtIns.map { PickOption(it.id, it.name, it.instruction.take(80)) }, null) ?: continue
                 val base = SummaryPrompts.builtIns.first { it.id == id }
-                newPrompt(select = false, name = "${base.name} (mine)", instruction = base.instruction)
+                newPrompt(select = false, name = tr("${base.name} (mine)", "${base.name}（我的）"), instruction = base.instruction)
             }
             else -> {
                 val prompt = prompts.firstOrNull { it.id == picked } ?: continue
-                when (val r = promptDialog("Edit prompt", prompt.name, prompt.instruction, deletable = true)) {
+                when (val r = promptDialog(tr("Edit prompt", "编辑提示词"), prompt.name, prompt.instruction, deletable = true)) {
                     is PromptResult.Save -> app.settings.setAiPrompts(
                         SummaryPrompts.upsert(prompts, prompt.copy(name = r.name, instruction = r.instruction)),
                     )
@@ -92,7 +93,7 @@ internal suspend fun manageMyPrompts() {
 }
 
 private suspend fun newPrompt(select: Boolean, name: String = "", instruction: String = "") {
-    val r = promptDialog("New prompt", name, instruction, deletable = false) as? PromptResult.Save ?: return
+    val r = promptDialog(tr("New prompt", "新建提示词"), name, instruction, deletable = false) as? PromptResult.Save ?: return
     val prompt = SummaryPrompt(SummaryPrompts.newId(), r.name, r.instruction)
     app.settings.setAiPrompts(app.settings.value.aiPrompts + prompt)
     if (select) app.settings.setAiSummaryPrompt(prompt.id)
@@ -112,29 +113,32 @@ private suspend fun promptDialog(title: String, name: String, instruction: Strin
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     TextField(
                         value = n, onValueChange = { n = it }, singleLine = true,
-                        label = { Text("Name") }, placeholder = { Text("e.g. Pros and cons") },
+                        label = { Text(tr("Name", "名称")) }, placeholder = { Text(tr("e.g. Pros and cons", "例如：优缺点分析")) },
                         shape = RoundedCornerShape(18.dp), colors = colors, modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
                     TextField(
                         value = i, onValueChange = { i = it }, minLines = 4, maxLines = 10,
-                        label = { Text("Instructions") },
-                        placeholder = { Text("e.g. List the main arguments for and against, then a one-line verdict.") },
+                        label = { Text(tr("Instructions", "指令")) },
+                        placeholder = { Text(tr("e.g. List the main arguments for and against, then a one-line verdict.", "例如：列出支持与反对的主要论点，然后用一句话总结。")) },
                         shape = RoundedCornerShape(18.dp), colors = colors,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Told to the AI with each summary, after \"You summarize Reddit threads accurately and neutrally\". " +
-                            "The summary language setting still applies.",
+                        tr(
+                            "Told to the AI with each summary, after \"You summarize Reddit threads accurately and neutrally\". " +
+                                "The summary language setting still applies.",
+                            "每次摘要时都会发送给 AI，附加在“请准确、中立地总结 Reddit 帖子”之后。摘要语言设置仍然生效。",
+                        ),
                         fontSize = 12.sp,
                     )
                 }
             },
             dismissButton = {
                 Row {
-                    if (deletable) TextButton(onClick = { done(PromptResult.Delete) }, shapes = ButtonDefaults.shapes()) { Text("Delete") }
-                    TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+                    if (deletable) TextButton(onClick = { done(PromptResult.Delete) }, shapes = ButtonDefaults.shapes()) { Text(tr("Delete", "删除")) }
+                    TextButton(onClick = { done(null) }, shapes = ButtonDefaults.shapes()) { Text(tr("Cancel", "取消")) }
                 }
             },
             confirmButton = {
@@ -142,7 +146,7 @@ private suspend fun promptDialog(title: String, name: String, instruction: Strin
                     onClick = { done(PromptResult.Save(n.trim(), i.trim())) },
                     enabled = n.isNotBlank() && i.isNotBlank(),
                     shapes = ButtonDefaults.shapes(),
-                ) { Text("Save") }
+                ) { Text(tr("Save", "保存")) }
             },
         )
     }

@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.media.MediaSources
 import com.bennybar.luli_for_reddit.feature.media.mediaSource
 import com.bennybar.luli_for_reddit.feature.media.rememberPauseWhileScrolling
@@ -179,7 +180,7 @@ private fun QuotableSelection(modifier: Modifier, onQuote: (String) -> Unit, con
             modifier
                 .appendTextContextMenuComponents {
                     quoting.copyItem = null // found again by the filter below, on every showing
-                    item(QuoteMenuKey, "Quote") {
+                    item(QuoteMenuKey, tr("Quote", "引用")) {
                         val copy = quoting.copyItem
                         if (copy != null) {
                             quoting.onText = { latest(it) }

@@ -14,6 +14,7 @@ import com.bennybar.luli_for_reddit.core.arr
 import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.isTrue
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.media.launchForResult
 import com.bennybar.luli_for_reddit.model.InboxItem
 import com.bennybar.luli_for_reddit.nav.Route
@@ -262,7 +263,7 @@ class InboxModule(private val c: AppContainer) : UserScoped {
                 refreshUnread()
             } catch (e: Exception) {
                 refresh("messages") // what wasn't deleted comes back
-                c.navigatorOrNull?.showActionError("delete the conversation", e)
+                c.navigatorOrNull?.showActionError(tr("delete the conversation", "删除该对话"), e)
             }
         }
     }
@@ -415,7 +416,7 @@ class InboxModule(private val c: AppContainer) : UserScoped {
         val seen = (c.prefs.getStringList(key) ?: emptyList()).toSet()
         val items = fetchUnread(seen)
         if (items == null) { // not logged in / network error
-            c.notificationLog.checked("Couldn't check: offline, or not signed in")
+            c.notificationLog.checked(tr("Couldn't check: offline, or not signed in", "无法检查：离线或未登录"))
             return@withLock emptyList()
         }
         if (gen != generation || runCatching { c.secureStore.username() }.getOrNull().orEmpty() != user) return@withLock emptyList()
@@ -441,10 +442,10 @@ class InboxModule(private val c: AppContainer) : UserScoped {
         } else emptyList()
         c.notificationLog.checked(
             when {
-                !primed -> "First check for u/$user: ${items.size} unread (not notified)"
-                fresh.isEmpty() -> "${items.size} unread, nothing new"
-                !notify -> "${fresh.size} new (not notified: checked from the app)"
-                else -> "${fresh.size} new, ${shown.size} notified"
+                !primed -> tr("First check for u/$user: ${items.size} unread (not notified)", "首次检查 u/$user：${items.size} 条未读（未发送通知）")
+                fresh.isEmpty() -> tr("${items.size} unread, nothing new", "${items.size} 条未读，无新内容")
+                !notify -> tr("${fresh.size} new (not notified: checked from the app)", "${fresh.size} 条新内容（未发送通知：来自应用内检查）")
+                else -> tr("${fresh.size} new, ${shown.size} notified", "${fresh.size} 条新内容，已通知 ${shown.size} 条")
             },
         )
         // Remember everything currently unread so we never re-notify, capped so
@@ -513,13 +514,13 @@ class InboxModule(private val c: AppContainer) : UserScoped {
 
             // Short, so it isn't cut off; the post's title goes on the line above it (#178).
             val title = when {
-                wasComment && subject.equals("username mention", ignoreCase = true) -> "u/$author mentioned you"
-                wasComment -> "u/$author replied"
-                else -> subject.ifEmpty { "Message from u/$author" }
+                wasComment && subject.equals("username mention", ignoreCase = true) -> tr("u/$author mentioned you", "u/$author 提及了你")
+                wasComment -> tr("u/$author replied", "u/$author 回复了你")
+                else -> subject.ifEmpty { tr("Message from u/$author", "来自 u/$author 的私信") }
             }
             val snippet = when {
                 rawBody.length > 140 -> rawBody.take(140) + "…"
-                rawBody.isEmpty() -> "Open Ilay to read"
+                rawBody.isEmpty() -> tr("Open Ilay to read", "打开 Ilay 查看")
                 else -> rawBody
             }
             // Deep-link target for comment replies/mentions (t1_): jump to the comment.

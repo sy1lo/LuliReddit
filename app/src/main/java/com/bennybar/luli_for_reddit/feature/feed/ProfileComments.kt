@@ -37,6 +37,7 @@ import com.bennybar.luli_for_reddit.ui.theme.LocalVoteColors
 import com.bennybar.luli_for_reddit.ui.subredditName
 import com.bennybar.luli_for_reddit.core.compactNumber
 import com.bennybar.luli_for_reddit.core.timeAgo
+import com.bennybar.luli_for_reddit.core.tr
 import kotlinx.coroutines.launch
 
 /** The vote a comment swipe [a] casts from a profile's Comments list (#321): only the vote swipes act there. */
@@ -80,7 +81,7 @@ internal fun ProfileCommentRow(comment: Comment, index: Int, count: Int) {
                     app.repository.vote(comment.fullname, target)
                 } catch (e: Exception) {
                     app.commentVotes.setVote(comment, current)
-                    nav.showActionError("vote", e)
+                    nav.showActionError(tr("vote", "投票"), e)
                 }
             }
         }
@@ -108,7 +109,7 @@ internal fun ProfileCommentRow(comment: Comment, index: Int, count: Int) {
                         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = cs.onSurface)) { append(subredditName(comment.subreddit)) }
                         append(" · ${timeAgo(comment.createdUtc)} · ")
                         withStyle(SpanStyle(color = when (likes) { true -> voteColors.up; false -> voteColors.down; null -> cs.onSurfaceVariant })) {
-                            append("${compactNumber(score)} pts")
+                            append(tr("${compactNumber(score)} pts", "${compactNumber(score)} 分"))
                         }
                     },
                     maxLines = 1,

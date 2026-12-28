@@ -125,6 +125,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.Analytics
 import java.io.File
 import androidx.media3.exoplayer.ExoPlayer
@@ -436,13 +437,13 @@ internal fun VideoViewer(route: MediaViewer.Video, progress: () -> Float = { 1f 
                 }) {
                     Icon(Icons.Rounded.Replay, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Retry")
+                    Text(tr("Retry", "重试"))
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { openExternally(context, link) }) {
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Open in browser")
+                    Text(tr("Open in browser", "在浏览器中打开"))
                 }
             }
         } else {
@@ -556,7 +557,7 @@ internal fun VideoViewer(route: MediaViewer.Video, progress: () -> Float = { 1f 
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(if (back) Icons.Rounded.FastRewind else Icons.Rounded.FastForward, null, tint = Color.White)
-                    Text(if (back) "−${f.seconds} s" else "+${f.seconds} s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (back) tr("−${f.seconds} s", "−${f.seconds} 秒") else tr("+${f.seconds} s", "+${f.seconds} 秒"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -569,10 +570,10 @@ internal fun VideoViewer(route: MediaViewer.Video, progress: () -> Float = { 1f 
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircleBtn(Icons.Rounded.Replay10, "Back 10 seconds") { seekBy(-10) }
+                    CircleBtn(Icons.Rounded.Replay10, tr("Back 10 seconds", "后退 10 秒")) { seekBy(-10) }
                     CircleBtn(
                         if (ended) Icons.Rounded.Replay else if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (ended) "Replay" else "Play/pause",
+                        if (ended) tr("Replay", "重播") else tr("Play/pause", "播放/暂停"),
                         big = true,
                     ) {
                         // At the end (Loop videos off), from the start again.
@@ -580,7 +581,7 @@ internal fun VideoViewer(route: MediaViewer.Video, progress: () -> Float = { 1f 
                         if (player.isPlaying) player.pause() else player.play()
                         hideTick++
                     }
-                    CircleBtn(Icons.Rounded.Forward10, "Forward 10 seconds") { seekBy(10) }
+                    CircleBtn(Icons.Rounded.Forward10, tr("Forward 10 seconds", "快进 10 秒")) { seekBy(10) }
                 }
                 // Bottom: time + draggable scrubber.
                 Row(
@@ -616,7 +617,7 @@ internal fun VideoViewer(route: MediaViewer.Video, progress: () -> Float = { 1f 
                     }) {
                         Icon(
                             if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                            if (muted) "Unmute" else "Mute",
+                            if (muted) tr("Unmute", "取消静音") else tr("Mute", "静音"),
                             tint = Color.White,
                         )
                     }
@@ -688,7 +689,7 @@ internal fun RotateButton(rotation: VideoRotation, onTap: () -> Unit = {}) {
     ) {
         Icon(
             if (landscape) Icons.Rounded.StayCurrentPortrait else Icons.Rounded.ScreenRotation,
-            if (landscape) "Back to portrait" else "Rotate",
+            if (landscape) tr("Back to portrait", "返回竖屏") else tr("Rotate", "旋转"),
         )
     }
 }
@@ -715,9 +716,9 @@ internal fun SpeedButton(speed: Float, onOpenChange: (Boolean) -> Unit = {}, onP
             Modifier
                 .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(onClickLabel = "Playback speed") { open = true }
+                .clickable(onClickLabel = tr("Playback speed", "播放速度")) { open = true }
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .semantics { contentDescription = "Playback speed ${speedLabel(speed)}" },
+                .semantics { contentDescription = tr("Playback speed ${speedLabel(speed)}", "播放速度 ${speedLabel(speed)}") },
             color = Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -764,7 +765,7 @@ internal fun Scrubber(position: Long, duration: Long, buffered: Long, onSeek: (L
             // A seek bar for screen readers: position read out, and swipe up /
             // down (or "set progress") to seek.
             .semantics {
-                contentDescription = "Video position"
+                contentDescription = tr("Video position", "视频进度")
                 progressBarRangeInfo = ProgressBarRangeInfo(played, 0f..1f)
                 if (duration > 0) {
                     setProgress { f ->

@@ -7,6 +7,7 @@ import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.long
 import com.bennybar.luli_for_reddit.core.storage.Prefs
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonArray
@@ -33,12 +34,21 @@ data class NotificationEvent(
     /** The extra fields Reddit's notification carried (names, and any link), to find an exact one. */
     val redditData: String? = null,
 ) {
-    enum class Outcome(val label: String, val ok: Boolean) {
-        SHOWN("Notified", true),
-        NOT_SHOWN("Not shown: Ilay's notifications are off or blocked", false),
-        REPLACED("Reddit's replaced by Ilay's", true),
-        COPIED("Reddit's copied into Ilay", true),
-        KEPT("Reddit's kept: Ilay can't show notifications", false),
+    enum class Outcome(val ok: Boolean) {
+        SHOWN(true),
+        NOT_SHOWN(false),
+        REPLACED(true),
+        COPIED(true),
+        KEPT(false);
+
+        val label: String
+            get() = when (this) {
+                SHOWN -> tr("Notified", "已通知")
+                NOT_SHOWN -> tr("Not shown: Ilay's notifications are off or blocked", "未显示：Ilay 的通知已关闭或被屏蔽")
+                REPLACED -> tr("Reddit's replaced by Ilay's", "已用 Ilay 通知替换 Reddit 通知")
+                COPIED -> tr("Reddit's copied into Ilay", "已将 Reddit 通知复制至 Ilay")
+                KEPT -> tr("Reddit's kept: Ilay can't show notifications", "已保留 Reddit 通知：Ilay 无法显示通知")
+            }
     }
 
     companion object {

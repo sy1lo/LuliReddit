@@ -1,6 +1,7 @@
 package com.bennybar.luli_for_reddit.feature.home
 
 import androidx.compose.foundation.layout.statusBarsPadding
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.feed.BannerBar
 import com.bennybar.luli_for_reddit.settings.HeaderHeight
 import com.bennybar.luli_for_reddit.feature.feed.rememberCollapsingTitle
@@ -151,7 +152,7 @@ internal fun ProfileTab(selected: Boolean = true) {
             // As Posts and Explore (#214): the round search bar, here for your own posts
             // (Reddit's search finds posts by author, not comments), then the ⋯ menu.
             TabSearchBar(
-                if (signedOut) "Search Reddit" else "Search your posts",
+                if (signedOut) tr("Search Reddit", "搜索 Reddit") else tr("Search your posts", "搜索你的帖子"),
                 onSearch = { nav.push(if (signedOut) Route.Search() else Route.Search(query = "author:$username")) },
                 searchModifier = searchSource,
                 textModifier = searchText,
@@ -165,13 +166,13 @@ internal fun ProfileTab(selected: Boolean = true) {
                 }
             }
         } else CollapsingTitleBar(
-            collapsing, "Profile", hasNavigation = sideBar, underStatusBar = false,
+            collapsing, tr("Profile", "个人资料"), hasNavigation = sideBar, underStatusBar = false,
             navigation = { SideBarButton() },
         ) {
             if (!signedOut && settings.inboxInProfile) InboxButton(openInbox)
             // As the other tabs' (#228): your own posts, or Reddit signed out.
             IconButton(onClick = { nav.push(if (signedOut) Route.Search() else Route.Search(query = "author:$username")) }, modifier = searchSource) {
-                Icon(SearchIcon, if (signedOut) "Search Reddit" else "Search your posts")
+                Icon(SearchIcon, if (signedOut) tr("Search Reddit", "搜索 Reddit") else tr("Search your posts", "搜索你的帖子"))
             }
             if (signedOut) {
                 // The side bar always has Settings (#138).
@@ -184,18 +185,21 @@ internal fun ProfileTab(selected: Boolean = true) {
             LazyColumn(Modifier.fillMaxSize(), state = signedOutList, contentPadding = PaddingValues(bottom = 130.dp)) {
                 item(key = "signin") {
                     SignInPrompt(
-                        "You're browsing without an account. Sign in to vote, comment, save, see your inbox and get your own frontpage.",
+                        tr(
+                            "You're browsing without an account. Sign in to vote, comment, save, see your inbox and get your own frontpage.",
+                            "你正在无账户浏览。登录即可投票、评论、收藏、查看收件箱并获取专属首页。",
+                        ),
                     )
                 }
-                item(key = "yours_header") { SectionHeader("Your stuff", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) }
+                item(key = "yours_header") { SectionHeader(tr("Your stuff", "我的内容"), Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) }
                 item(key = "history") {
-                    NavTile(Icons.Rounded.History, "History", "Recently viewed (stored on this device)") { nav.push(Route.History) }
+                    NavTile(Icons.Rounded.History, tr("History", "历史记录"), tr("Recently viewed (stored on this device)", "最近浏览（保存在此设备上）")) { nav.push(Route.History) }
                 }
                 item(key = "offline") {
-                    NavTile(Icons.Rounded.OfflinePin, "Read later", "Threads saved for offline reading") { nav.push(Route.Offline) }
+                    NavTile(Icons.Rounded.OfflinePin, tr("Read later", "稍后阅读"), tr("Threads saved for offline reading", "保存供离线阅读的帖子")) { nav.push(Route.Offline) }
                 }
                 item(key = "summaries") {
-                    NavTile(Icons.Rounded.AutoAwesome, "Summaries", "Posts you summarized with AI, and their summaries") { nav.push(Route.Summaries) }
+                    NavTile(Icons.Rounded.AutoAwesome, tr("Summaries", "摘要"), tr("Posts you summarized with AI, and their summaries", "你使用 AI 总结的帖子及其摘要")) { nav.push(Route.Summaries) }
                 }
             }
         } else {
@@ -210,7 +214,7 @@ internal fun ProfileTab(selected: Boolean = true) {
                         actions = {
                             if (settings.inboxInProfile) InboxButton(openInbox)
                             IconButton(onClick = { nav.push(Route.Search(query = "author:$username")) }, modifier = searchSource) {
-                                Icon(SearchIcon, "Search your posts")
+                                Icon(SearchIcon, tr("Search your posts", "搜索你的帖子"))
                             }
                             YourStuffMenu()
                         },
@@ -228,7 +232,7 @@ private fun InboxButton(onClick: () -> Unit) {
     val unread by app.inbox.unreadCount.collectAsStateWithLifecycle()
     IconButton(onClick = onClick) {
         BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
-            Icon(Icons.Rounded.MailOutline, "Inbox")
+            Icon(Icons.Rounded.MailOutline, tr("Inbox", "收件箱"))
         }
     }
 }
@@ -247,15 +251,15 @@ private fun YourStuffMenu() {
     val sideBar = LocalSideBar.current != null
     val inSideBar = if (!sideBar) emptySet() else settings.sideBarItems.filter { it.shown }.map { it.item }.toSet()
     val actions = listOfNotNull(
-        MenuAction(Icons.Rounded.Newspaper, "Digest", half = true) { nav.push(Route.Digest) }.takeIf { settings.digestEnabled && settings.digestPlace != 1 && !sideBar },
-        MenuAction(Icons.Rounded.History, "History", half = true) { nav.push(Route.History) }.takeIf { SideBarItem.HISTORY !in inSideBar },
-        MenuAction(Icons.Rounded.OfflinePin, "Read later", half = true) { nav.push(Route.Offline) }.takeIf { SideBarItem.OFFLINE !in inSideBar },
-        MenuAction(Icons.Rounded.EditNote, if (drafts == 0) "Drafts" else "Drafts · $drafts", half = true) { nav.push(Route.Drafts) }.takeIf { SideBarItem.DRAFTS !in inSideBar },
-        MenuAction(Icons.Rounded.AutoAwesome, "Summaries", half = true) { nav.push(Route.Summaries) },
-        MenuAction(Icons.Outlined.BookmarkBorder, "Saved", half = true) { nav.push(Route.Saved) }.takeIf { SideBarItem.SAVED !in inSideBar },
-        MenuAction(Icons.Outlined.Settings, "Settings", half = true) { nav.push(Route.Settings) }.takeIf { !sideBar },
+        MenuAction(Icons.Rounded.Newspaper, tr("Digest", "精选摘要"), half = true) { nav.push(Route.Digest) }.takeIf { settings.digestEnabled && settings.digestPlace != 1 && !sideBar },
+        MenuAction(Icons.Rounded.History, tr("History", "历史记录"), half = true) { nav.push(Route.History) }.takeIf { SideBarItem.HISTORY !in inSideBar },
+        MenuAction(Icons.Rounded.OfflinePin, tr("Read later", "稍后阅读"), half = true) { nav.push(Route.Offline) }.takeIf { SideBarItem.OFFLINE !in inSideBar },
+        MenuAction(Icons.Rounded.EditNote, if (drafts == 0) tr("Drafts", "草稿") else tr("Drafts · $drafts", "草稿 · $drafts"), half = true) { nav.push(Route.Drafts) }.takeIf { SideBarItem.DRAFTS !in inSideBar },
+        MenuAction(Icons.Rounded.AutoAwesome, tr("Summaries", "摘要"), half = true) { nav.push(Route.Summaries) },
+        MenuAction(Icons.Outlined.BookmarkBorder, tr("Saved", "收藏"), half = true) { nav.push(Route.Saved) }.takeIf { SideBarItem.SAVED !in inSideBar },
+        MenuAction(Icons.Outlined.Settings, tr("Settings", "设置"), half = true) { nav.push(Route.Settings) }.takeIf { !sideBar },
     )
-    IconButton(onClick = { showBarMenu(actions) }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+    IconButton(onClick = { showBarMenu(actions) }) { Icon(Icons.Rounded.MoreHoriz, tr("More", "更多")) }
 }
 
 @Composable
@@ -276,20 +280,20 @@ internal suspend fun createMulti(username: String, subreddits: List<String> = em
         LaunchedEffect(Unit) { focus.requestFocus() }
         AlertDialog(
             onDismissRequest = { done(null) },
-            title = { Text("New custom feed") },
+            title = { Text(tr("New custom feed", "新建自定义订阅")) },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Feed name") },
+                    label = { Text(tr("Feed name", "订阅名称")) },
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     keyboardActions = KeyboardActions(onDone = { done(text.trim()) }),
                     modifier = Modifier.focusRequester(focus),
                 )
             },
-            dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
-            confirmButton = { Button(onClick = { done(text.trim()) }) { Text("Create") } },
+            dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
+            confirmButton = { Button(onClick = { done(text.trim()) }) { Text(tr("Create", "创建")) } },
         )
     }
     if (name.isNullOrEmpty()) return false
@@ -298,7 +302,8 @@ internal suspend fun createMulti(username: String, subreddits: List<String> = em
         app.feed.loadMultireddits(force = true)
         true
     } catch (e: Exception) {
-        app.navigatorOrNull?.showSnackbar("Could not create feed: ${(e.message ?: e.toString()).removePrefix("Exception: ")}")
+        val err = (e.message ?: e.toString()).removePrefix("Exception: ")
+        app.navigatorOrNull?.showSnackbar(tr("Could not create feed: $err", "无法创建订阅：$err"))
         false
     }
 }
@@ -325,7 +330,7 @@ private suspend fun showAccountSheet(current: String) {
                 // As every menu (#181): your accounts in one group, the current one tinted;
                 // adding one and logging out in another.
                 Column(Modifier.navigationBarsPadding()) {
-                    MenuLabel("Accounts")
+                    MenuLabel(tr("Accounts", "账户"))
                     MenuGroup {
                         for (a in accounts) {
                             val isCurrent = a == current
@@ -334,15 +339,15 @@ private suspend fun showAccountSheet(current: String) {
                                 selected = isCurrent,
                                 leading = { LetterAvatar(a, 36.dp, cs.primaryContainer, cs.onPrimaryContainer, imageUrl = icons[a]) },
                                 trailing = if (isCurrent) null else ({
-                                    IconButton(onClick = { sheetScope.launch { confirmRemove(a) } }) { Icon(Icons.Rounded.Close, "Remove") }
+                                    IconButton(onClick = { sheetScope.launch { confirmRemove(a) } }) { Icon(Icons.Rounded.Close, tr("Remove", "移除")) }
                                 }),
                                 onClick = if (isCurrent) null else ({ done(AccountAction.Switch(a)) }),
                             )
                         }
                     }
                     MenuGroup {
-                        item("Add account", Icons.Rounded.PersonAddAlt1) { done(AccountAction.Add) }
-                        item("Log out of u/$current", Icons.AutoMirrored.Rounded.Logout, danger = true) { done(AccountAction.Remove(current)) }
+                        item(tr("Add account", "添加账户"), Icons.Rounded.PersonAddAlt1) { done(AccountAction.Add) }
+                        item(tr("Log out of u/$current", "退出登录 u/$current"), Icons.AutoMirrored.Rounded.Logout, danger = true) { done(AccountAction.Remove(current)) }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -372,12 +377,12 @@ private suspend fun confirmRemove(username: String) {
     val ok = Overlays.show<Boolean> { done ->
         AlertDialog(
             onDismissRequest = { done(null) },
-            title = { Text("Log out of u/$username?") },
+            title = { Text(tr("Log out of u/$username?", "退出登录 u/$username？")) },
             text = {
-                Text("This removes the account from this device. You can add it again with the website sign-in.")
+                Text(tr("This removes the account from this device. You can add it again with the website sign-in.", "这会从此设备上移除该账户。你可以随时通过网页登录重新添加。"))
             },
-            dismissButton = { TextButton(onClick = { done(false) }) { Text("Cancel") } },
-            confirmButton = { Button(onClick = { done(true) }) { Text("Log out") } },
+            dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Cancel", "取消")) } },
+            confirmButton = { Button(onClick = { done(true) }) { Text(tr("Log out", "退出登录")) } },
         )
     }
     if (ok == true) app.session.removeAccount(username)
@@ -396,7 +401,7 @@ fun SignInPrompt(message: String, modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.TravelExplore, null, tint = cs.primary)
                 Spacer(Modifier.width(10.dp))
-                Text("Browsing without an account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Browsing without an account", "无账户浏览"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             Text(message)
@@ -406,7 +411,7 @@ fun SignInPrompt(message: String, modifier: Modifier = Modifier) {
             Button(onClick = { scope.launch { app.session.logout() } }) {
                 Icon(Icons.AutoMirrored.Rounded.Login, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Sign in")
+                Text(tr("Sign in", "登录"))
             }
         }
     }

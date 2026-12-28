@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.core.AppLock
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.ui.theme.IlayTheme
 
 /** Asks for the phone's fingerprint, face or PIN; [onResult] says whether it was given. */
@@ -69,8 +70,8 @@ class LockActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     ) {
                         Icon(Icons.Rounded.Lock, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text("Ilay is locked", style = MaterialTheme.typography.titleLarge)
-                        Button(onClick = ::ask) { Text("Unlock") }
+                        Text(tr("Ilay is locked", "Ilay 已锁定"), style = MaterialTheme.typography.titleLarge)
+                        Button(onClick = ::ask) { Text(tr("Unlock", "解锁")) }
                     }
                 }
             }
@@ -91,7 +92,7 @@ class LockActivity : ComponentActivity() {
 
     private fun ask() {
         asked = true
-        askToUnlock("Unlock Ilay") { ok ->
+        askToUnlock(tr("Unlock Ilay", "解锁 Ilay")) { ok ->
             if (ok) {
                 AppLock.unlock()
                 app.media.inlinePlayer.appUnlocked()

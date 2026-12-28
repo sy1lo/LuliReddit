@@ -182,22 +182,31 @@ object Translate {
     fun noTargets(from: String): String {
         val second = app.settings.value.translateSecondLanguage
         return if (sameLanguage(primary, from) && (second.isEmpty() || sameLanguage(second, from))) {
-            "Nothing to translate it into: it's in your phone's language. Add a second language in Settings → Translation."
+            tr(
+                "Nothing to translate it into: it's in your phone's language. Add a second language in Settings → Translation.",
+                "无可翻译的目标语言：内容已是你设备的语言。可在 设置 → 翻译 中添加第二语言。",
+            )
         } else {
-            "Your phone can't translate ${languageName(from)}. Set up a translation service in Settings → Translation."
+            tr(
+                "Your phone can't translate ${languageName(from)}. Set up a translation service in Settings → Translation.",
+                "你的设备无法翻译${languageName(from)}。请在 设置 → 翻译 中配置翻译服务。",
+            )
         }
     }
 
     /** A post neither the phone nor a service translated: a language to download, or it just failed. */
     suspend fun explainFailure(context: Context, from: String, to: String) {
         if (!needsDownload(context, from, to)) {
-            app.navigatorOrNull?.showSnackbar("Couldn't translate this post")
+            app.navigatorOrNull?.showSnackbar(tr("Couldn't translate this post", "无法翻译此帖子"))
             return
         }
         val settings = downloadSettings(context)
         app.navigatorOrNull?.showSnackbar(
-            "Download ${languageName(from)} in your phone's Live Translate settings to translate it",
-            actionLabel = if (settings != null) "Open" else null,
+            tr(
+                "Download ${languageName(from)} in your phone's Live Translate settings to translate it",
+                "请在系统的实时翻译设置中下载${languageName(from)}后再翻译",
+            ),
+            actionLabel = if (settings != null) tr("Open", "打开") else null,
             onAction = { settings?.let(context::startActivity) },
         )
     }
@@ -331,12 +340,12 @@ object Translate {
                 Http.client.await(req).use { r -> r.code to withContext(Dispatchers.IO) { r.body.string() } }
             } catch (e: IOException) {
                 Analytics.aiError(AZURE_URL, 0, "translate")
-                throw Exception("Couldn't reach Azure Translator: ${e.message}")
+                throw Exception(tr("Couldn't reach Azure Translator: ${e.message}", "无法连接 Azure 翻译：${e.message}"))
             }
             val json = runCatching { AppJson.parseToJsonElement(text) }.getOrNull()
             if (code != 200) {
                 Analytics.aiError(AZURE_URL, code, "translate")
-                throw Exception("Azure Translator refused it ($code): ${json["error"]["message"].str() ?: text}")
+                throw Exception(tr("Azure Translator refused it ($code): ${json["error"]["message"].str() ?: text}", "Azure 翻译拒绝了请求（$code）：${json["error"]["message"].str() ?: text}"))
             }
             val done = batch.indices.map { i -> json[i]["translations"][0]["text"].str() ?: batch[i] }
             keep("azure", to, batch, done)
@@ -373,16 +382,16 @@ object Translate {
                 Http.client.await(req).use { r -> r.code to withContext(Dispatchers.IO) { r.body.string() } }
             } catch (e: IOException) {
                 Analytics.aiError(host, 0, "translate")
-                throw Exception("Couldn't reach DeepL: ${e.message}")
+                throw Exception(tr("Couldn't reach DeepL: ${e.message}", "无法连接 DeepL：${e.message}"))
             }
             val json = runCatching { AppJson.parseToJsonElement(text) }.getOrNull()
             if (code != 200) {
                 Analytics.aiError(host, code, "translate")
                 throw Exception(
                     when (code) {
-                        403 -> "DeepL refused the key: check it in Settings › Translation service"
-                        456 -> "Your DeepL characters are used up"
-                        else -> "DeepL refused it ($code): ${json["message"].str() ?: text}"
+                        403 -> tr("DeepL refused the key: check it in Settings › Translation service", "DeepL 拒绝了密钥：请在 设置 › 翻译 中检查")
+                        456 -> tr("Your DeepL characters are used up", "你的 DeepL 字符额度已用完")
+                        else -> tr("DeepL refused it ($code): ${json["message"].str() ?: text}", "DeepL 拒绝了请求（$code）：${json["message"].str() ?: text}")
                     },
                 )
             }

@@ -5,12 +5,22 @@ import androidx.compose.material.icons.outlined.GifBox
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.bennybar.luli_for_reddit.core.tr
 
 /**
  * A GIF, picture or video someone replied with, as the inbox (#313) and a
  * collapsed comment (#377) show it instead of its link.
  */
-enum class InboxMedia(val label: String) { GIF("GIF"), IMAGE("Image"), VIDEO("Video") }
+enum class InboxMedia {
+    GIF, IMAGE, VIDEO;
+
+    val label: String
+        get() = when (this) {
+            GIF -> "GIF"
+            IMAGE -> tr("Image", "图片")
+            VIDEO -> tr("Video", "视频")
+        }
+}
 
 /** The small icon shown with [InboxMedia.label]. */
 val InboxMedia.icon: ImageVector

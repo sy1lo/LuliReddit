@@ -26,6 +26,7 @@ import androidx.work.WorkerParameters
 import com.bennybar.luli_for_reddit.IlayActivity
 import com.bennybar.luli_for_reddit.R
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.auth.SessionState
 import com.bennybar.luli_for_reddit.feature.inbox.InboxNotifications
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -91,10 +92,10 @@ object DigestNotifications {
         val state = rememberTimePickerState(current / 60, current % 60, DateFormat.is24HourFormat(LocalContext.current))
         AlertDialog(
             onDismissRequest = { done(null) },
-            title = { Text("Digest time") },
+            title = { Text(tr("Digest time", "精选摘要时间")) },
             text = { TimePicker(state) },
-            dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
-            confirmButton = { Button(onClick = { done(state.hour * 60 + state.minute) }) { Text("Set") } },
+            dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
+            confirmButton = { Button(onClick = { done(state.hour * 60 + state.minute) }) { Text(tr("Set", "设置")) } },
         )
     }
 
@@ -106,15 +107,18 @@ object DigestNotifications {
         context.getSystemService(NotificationManager::class.java)?.let { m ->
             if (m.getNotificationChannel(CHANNEL_ID) == null) {
                 m.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Digest", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Your daily digest, around the time you set."
+                    NotificationChannel(CHANNEL_ID, tr("Digest", "精选摘要"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = tr("Your daily digest, around the time you set.", "你的每日精选摘要，将在你设定的时间左右推送。")
                     },
                 )
             }
         }
         if (!InboxNotifications.canPost(nm, CHANNEL_ID)) return
         val communities = unread.map { it.post.subreddit.lowercase() }.distinct().size
-        val title = "Your digest: ${unread.size} post${if (unread.size == 1) "" else "s"} from $communities communit${if (communities == 1) "y" else "ies"}"
+        val title = tr(
+            "Your digest: ${unread.size} post${if (unread.size == 1) "" else "s"} from $communities communit${if (communities == 1) "y" else "ies"}",
+            "你的精选摘要：来自 $communities 个社区的 ${unread.size} 篇帖子",
+        )
         val text = unread.take(3).joinToString("\n") { it.post.title }
         val intent = Intent(context, IlayActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

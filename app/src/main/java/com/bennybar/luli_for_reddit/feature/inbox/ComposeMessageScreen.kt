@@ -52,6 +52,7 @@ import com.bennybar.luli_for_reddit.core.AppJson
 import com.bennybar.luli_for_reddit.core.get
 import com.bennybar.luli_for_reddit.core.net.uploadToCatbox
 import com.bennybar.luli_for_reddit.core.str
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.auth.BloomTextField
 import com.bennybar.luli_for_reddit.feature.compose.AttachmentControls
 import com.bennybar.luli_for_reddit.feature.compose.MediaAttachment
@@ -113,7 +114,7 @@ fun ComposeMessageScreen(to: String?) {
         var text = body.text.trim()
         val m = media
         if (recipient.isEmpty() || subj.isEmpty() || (text.isEmpty() && m == null)) {
-            error = "Recipient, subject and a message or attachment are required."
+            error = tr("Recipient, subject and a message or attachment are required.", "收件人、主题以及正文或附件为必填项。")
             return
         }
         busy = true
@@ -128,18 +129,18 @@ fun ComposeMessageScreen(to: String?) {
                     text = if (text.isEmpty()) url else "$text\n\n$url"
                 }
                 // The repository follows the session: after an account switch it would go out as the other account.
-                if (app.session.username != user) throw Exception("You switched accounts, so this wasn't sent")
+                if (app.session.username != user) throw Exception(tr("You switched accounts, so this wasn't sent", "你已切换账号，因此未发送"))
                 app.repository.composeMessage(to = recipient, subject = subj, text = text)
                 // The sender's draft, whoever is signed in by now.
                 app.drafts.clear(draftKey, user)
-                nav.showSnackbar("Message sent")
+                nav.showSnackbar(tr("Message sent", "私信已发送"))
                 if (!left) nav.pop()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 busy = false
                 error = (e.message ?: e.toString()).removePrefix("Exception: ")
-                if (left) nav.showSnackbar("Your message wasn't sent, and is kept as a draft: ${error.orEmpty()}")
+                if (left) nav.showSnackbar(tr("Your message wasn't sent, and is kept as a draft: ${error.orEmpty()}", "私信未发送，已保留为草稿：${error.orEmpty()}"))
             }
         }
     }
@@ -147,14 +148,14 @@ fun ComposeMessageScreen(to: String?) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("New message", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
+                title = { Text(tr("New message", "新私信"), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回")) }
                 },
                 actions = {
                     val press = rememberPressShape(20.dp)
                     Button(onClick = ::send, enabled = !busy && !attaching && redditLength(body.text.trim()) <= COMMENT_LIMIT, modifier = Modifier.padding(end = 8.dp), colors = sendingButtonColors(busy), interactionSource = press.source, shape = press.shape) {
-                        if (busy) Loading(Modifier.size(24.dp), color = LocalContentColor.current) else Text("Send")
+                        if (busy) Loading(Modifier.size(24.dp), color = LocalContentColor.current) else Text(tr("Send", "发送"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -172,7 +173,7 @@ fun ComposeMessageScreen(to: String?) {
                 BloomTextField(
                     value = toField,
                     onValueChange = { toField = it; saveDraft() },
-                    label = "To",
+                    label = tr("To", "收件人"),
                     prefix = "u/",
                     leadingIcon = { Icon(Icons.Rounded.Person, null) },
                     plain = true,
@@ -181,14 +182,14 @@ fun ComposeMessageScreen(to: String?) {
                 BloomTextField(
                     value = subject,
                     onValueChange = { subject = it; saveDraft() },
-                    label = "Subject",
+                    label = tr("Subject", "主题"),
                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Subject, null) },
                 )
                 Spacer(Modifier.height(12.dp))
                 BloomTextField(
                     value = body,
                     onValueChange = { body = it; saveDraft() },
-                    label = "Message (Markdown)",
+                    label = tr("Message (Markdown)", "正文（Markdown）"),
                     singleLine = false,
                     minLines = 6,
                     maxLines = 14,
@@ -245,14 +246,14 @@ private fun MarkdownToolbar(value: TextFieldValue, onChange: (TextFieldValue) ->
     }
 
     val buttons: List<Triple<ImageVector, String, () -> Unit>> = listOf(
-        Triple(Icons.Rounded.FormatBold, "Bold") { wrap("**", "**", "bold") },
-        Triple(Icons.Rounded.FormatItalic, "Italic") { wrap("*", "*", "italic") },
-        Triple(Icons.Rounded.FormatStrikethrough, "Strikethrough") { wrap("~~", "~~", "text") },
-        Triple(Icons.Rounded.Link, "Link") { wrap("[", "](https://)", "text") },
-        Triple(Icons.Rounded.FormatQuote, "Quote") { linePrefix("> ") },
-        Triple(Icons.AutoMirrored.Rounded.FormatListBulleted, "List") { linePrefix("- ") },
-        Triple(Icons.Rounded.VisibilityOff, "Spoiler") { wrap(">!", "!<", "spoiler") },
-        Triple(Icons.Rounded.Code, "Code") { wrap("`", "`", "code") },
+        Triple(Icons.Rounded.FormatBold, tr("Bold", "粗体")) { wrap("**", "**", tr("bold", "粗体")) },
+        Triple(Icons.Rounded.FormatItalic, tr("Italic", "斜体")) { wrap("*", "*", tr("italic", "斜体")) },
+        Triple(Icons.Rounded.FormatStrikethrough, tr("Strikethrough", "删除线")) { wrap("~~", "~~", tr("text", "文本")) },
+        Triple(Icons.Rounded.Link, tr("Link", "链接")) { wrap("[", "](https://)", tr("text", "文本")) },
+        Triple(Icons.Rounded.FormatQuote, tr("Quote", "引用")) { linePrefix("> ") },
+        Triple(Icons.AutoMirrored.Rounded.FormatListBulleted, tr("List", "列表")) { linePrefix("- ") },
+        Triple(Icons.Rounded.VisibilityOff, tr("Spoiler", "剧透")) { wrap(">!", "!<", tr("spoiler", "剧透")) },
+        Triple(Icons.Rounded.Code, tr("Code", "代码")) { wrap("`", "`", tr("code", "代码")) },
     )
     LazyRow(Modifier.height(40.dp), horizontalArrangement = Arrangement.Start) {
         items(buttons.size) { i ->

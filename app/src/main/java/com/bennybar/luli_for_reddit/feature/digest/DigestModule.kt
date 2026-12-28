@@ -1,6 +1,7 @@
 package com.bennybar.luli_for_reddit.feature.digest
 
 import com.bennybar.luli_for_reddit.AppContainer
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.core.net.RedditApiException
 import com.bennybar.luli_for_reddit.data.PostSort
 import com.bennybar.luli_for_reddit.data.TopTime
@@ -153,7 +154,7 @@ class DigestModule(private val c: AppContainer) : UserScoped {
             val baseUrl = if (s.aiUseCustomUrl) s.aiBaseUrl else "https://api.openai.com"
             val language = s.digestLanguage ?: s.aiSummaryLanguage
             suspend fun ask(posts: List<Post>, rate: Boolean): DigestAi? {
-                _progress.value = if (rate) "Asking the AI about ${posts.size} posts…" else "The AI is writing about ${posts.size} posts…"
+                _progress.value = if (rate) tr("Asking the AI about ${posts.size} posts…", "正在请 AI 评估 ${posts.size} 篇帖子…") else tr("The AI is writing about ${posts.size} posts…", "AI 正在为 ${posts.size} 篇帖子生成摘要…")
                 val (system, user) = digestAiMessages(posts, interests(), size, overview, language, now, rate = rate, why = s.digestAiWhy)
                 return try {
                     parseDigestAi(AiService.digest(baseUrl, key!!, s.aiModel, system, user), posts, rated = rate)
@@ -170,7 +171,7 @@ class DigestModule(private val c: AppContainer) : UserScoped {
                 mergeDigest(prev, day, candidates, read, size, now, ai, aiFailed = pending.isNotEmpty() && ai == null, shownBefore = shownBefore)
             } else {
                 // The numbers pick; the AI, if wanted, only writes about the new picks.
-                _progress.value = "Picking the notable posts…"
+                _progress.value = tr("Picking the notable posts…", "正在筛选精选帖子…")
                 val numbers = mergeDigest(prev, day, candidates, read, size, now, shownBefore = shownBefore)
                 val added = numbers.items.filter { it.addedAt == now }.map { it.post }
                 if (useAi && added.isNotEmpty() && (s.digestAiWhy || overview)) {
@@ -200,7 +201,7 @@ class DigestModule(private val c: AppContainer) : UserScoped {
      * one request of its own while the build stays within [MAX_REQUESTS].
      */
     private suspend fun fetchCandidates(subs: List<String>): List<Post> = coroutineScope {
-        _progress.value = "Loading posts from ${subs.size} communities…"
+        _progress.value = tr("Loading posts from ${subs.size} communities…", "正在加载 ${subs.size} 个社区的帖子…")
         loaded.set(0)
         communitiesLoading = subs.size
         val groups = subs.chunked(8)
@@ -217,7 +218,7 @@ class DigestModule(private val c: AppContainer) : UserScoped {
                 }
             }
         }.awaitAll()
-        if (lists.all { it == null }) throw firstError ?: IllegalStateException("Couldn't load the communities")
+        if (lists.all { it == null }) throw firstError ?: IllegalStateException(tr("Couldn't load the communities", "无法加载社区"))
         val got = lists.filterNotNull().flatten()
         val counts = got.groupingBy { it.subreddit.lowercase() }.eachCount()
         // (The website sign-in already asked each community on its own: nothing to top up.)
@@ -258,7 +259,8 @@ class DigestModule(private val c: AppContainer) : UserScoped {
                         emptyList()
                     } finally {
                         // One community at a time: count them.
-                        _progress.value = "Loading posts (${loaded.incrementAndGet()}/${communitiesLoading})…"
+                        val n = loaded.incrementAndGet()
+                        _progress.value = tr("Loading posts ($n/$communitiesLoading)…", "正在加载帖子（$n/$communitiesLoading）…")
                     }
                 }
             }.awaitAll().flatten()

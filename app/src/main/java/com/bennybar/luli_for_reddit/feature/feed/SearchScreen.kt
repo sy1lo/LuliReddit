@@ -93,6 +93,7 @@ import com.bennybar.luli_for_reddit.nav.Route
 import com.bennybar.luli_for_reddit.state.SavedSearch
 import com.bennybar.luli_for_reddit.app
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Post
 import com.bennybar.luli_for_reddit.model.RedditUser
 import com.bennybar.luli_for_reddit.model.Subreddit
@@ -125,21 +126,25 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import com.bennybar.luli_for_reddit.ui.userName
 
-private val SEARCH_SORTS = linkedMapOf(
-    "relevance" to "Relevance",
-    "hot" to "Hot",
-    "top" to "Top",
-    "new" to "New",
-    "comments" to "Comments",
-)
-private val SEARCH_TIMES = linkedMapOf(
-    "hour" to "Hour",
-    "day" to "Day",
-    "week" to "Week",
-    "month" to "Month",
-    "year" to "Year",
-    "all" to "All time",
-)
+private val SEARCH_SORT_KEYS = listOf("relevance", "hot", "top", "new", "comments")
+private fun searchSortLabel(key: String): String = when (key) {
+    "relevance" -> tr("Relevance", "相关性")
+    "hot" -> tr("Hot", "热门")
+    "top" -> tr("Top", "高赞")
+    "new" -> tr("New", "最新")
+    "comments" -> tr("Comments", "评论数")
+    else -> key
+}
+private val SEARCH_TIME_KEYS = listOf("hour", "day", "week", "month", "year", "all")
+private fun searchTimeLabel(key: String): String = when (key) {
+    "hour" -> tr("Hour", "1 小时内")
+    "day" -> tr("Day", "24 小时内")
+    "week" -> tr("Week", "一周内")
+    "month" -> tr("Month", "一个月内")
+    "year" -> tr("Year", "一年内")
+    "all" -> tr("All time", "全部时间")
+    else -> key
+}
 
 data class SearchState(
     val loading: Boolean = false,
@@ -397,7 +402,12 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
         }
     }
 
-    val tabs = if (restricted) listOf("Posts") else listOf("Posts", "Subreddits", "Users")
+    val tabs = if (restricted) listOf("posts") else listOf("posts", "subreddits", "users")
+    fun tabLabel(key: String): String = when (key) {
+        "posts" -> tr("Posts", "帖子")
+        "subreddits" -> tr("Subreddits", "社区")
+        else -> tr("Users", "用户")
+    }
     val pager = rememberPagerState { tabs.size }
     // The tab picked before searching (#149): the pager isn't on screen until
     // there are results, so it can't scroll yet; the results open on this tab.
@@ -434,7 +444,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                             value = text,
                             onValueChange = { text = it },
                             // As the "r/ and u/" setting shows names (#437).
-                            placeholder = if (restricted) "Search in ${subredditName("r/$subreddit")}" else "Search Reddit",
+                            placeholder = if (restricted) tr("Search in ${subredditName("r/$subreddit")}", "在 ${subredditName("r/$subreddit")} 中搜索") else tr("Search Reddit", "搜索 Reddit"),
                             // Grows out of the search box it was opened from (#271), its words with it (#285).
                             modifier = Modifier.fillMaxWidth().searchMorphField().focusRequester(focus),
                             placeholderModifier = Modifier.searchMorphFieldText(),
@@ -442,16 +452,16 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                             leadingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { nav.pop() }, Modifier.padding(start = 4.dp)) {
-                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "返回"))
                                     }
                                     author?.let { a ->
-                                        TagChip(subredditName("u/$a"), "Search everyone's posts") {
+                                        TagChip(subredditName("u/$a"), tr("Search everyone's posts", "搜索所有人的帖子")) {
                                             author = null
                                             if (text.isNotBlank() || flair != null) doSearch(withAuthor(text)) else vm.clear()
                                         }
                                     }
                                     flair?.let { f ->
-                                        TagChip(f, "Search all posts", icon = flairIcon(f), look = FlairLooks.byText[f]) {
+                                        TagChip(f, tr("Search all posts", "搜索所有帖子"), icon = flairIcon(f), look = FlairLooks.byText[f]) {
                                             flair = null
                                             if (text.isNotBlank() || author != null) doSearch(withAuthor(text)) else vm.clear()
                                         }
@@ -467,12 +477,12 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                                                 app.savedSearches.remove(current)
                                             } else {
                                                 app.savedSearches.add(current)
-                                                nav.showSnackbar("Search saved: it's listed here before you type")
+                                                nav.showSnackbar(tr("Search saved: it's listed here before you type", "已保存搜索：输入前会列在这里"))
                                             }
                                         }) {
                                             Icon(
                                                 if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                                if (isSaved) "Remove saved search" else "Save search",
+                                                if (isSaved) tr("Remove saved search", "移除已保存的搜索") else tr("Save search", "保存搜索"),
                                                 tint = if (isSaved) cs.primary else LocalContentColor.current,
                                             )
                                         }
@@ -480,7 +490,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                                     IconButton(onClick = {
                                         text = ""
                                         vm.clear()
-                                    }) { Icon(Icons.Rounded.Clear, "Clear") }
+                                    }) { Icon(Icons.Rounded.Clear, tr("Clear", "清空")) }
                                 }
                             }),
                         )
@@ -503,7 +513,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                                 },
                                 selectedContentColor = cs.primary,
                                 unselectedContentColor = cs.onSurfaceVariant,
-                                text = { Text(t) },
+                                text = { Text(tabLabel(t)) },
                             )
                         }
                     }
@@ -520,7 +530,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                     val rows = 1 + suggestions.size
                     item(key = "searchFor") {
                         Tile(
-                            title = { Text("Search for “${text.trim()}”") },
+                            title = { Text(tr("Search for “${text.trim()}”", "搜索“${text.trim()}”")) },
                             modifier = Modifier.inGroup(0, rows, cs.surfaceContainerLow),
                             leading = { Icon(SearchIcon, null, Modifier.padding(horizontal = 8.dp)) },
                             onClick = { doSearch(withAuthor(text)) },
@@ -528,7 +538,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                     }
                     itemsIndexed(suggestions, key = { _, it -> it.name }) { i, s ->
                         ResultTile(
-                            s.name, s.iconUrl, subredditName(s.namePrefixed), "${compactNumber(s.subscribers)} members",
+                            s.name, s.iconUrl, subredditName(s.namePrefixed), tr("${compactNumber(s.subscribers)} members", "${compactNumber(s.subscribers)} 位成员"),
                             Modifier.inGroup(i + 1, rows, cs.surfaceContainerLow),
                         ) {
                             vm.rememberOpened("r", s.name, s.iconUrl)
@@ -544,7 +554,7 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                         scope.launch {
                             val r = parseRecent(e)
                             val label = if (r.kind == null) "“${r.name}”" else recentLabel(r)
-                            if (confirmDialog("Remove $label?", "It leaves Recent.", "Remove")) vm.removeRecent(e)
+                            if (confirmDialog(tr("Remove $label?", "移除 $label？"), tr("It leaves Recent.", "将从最近记录中移除。"), tr("Remove", "移除"))) vm.removeRecent(e)
                         }
                     },
                     onOpen = { r ->
@@ -558,22 +568,22 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                 )
                 else -> HorizontalPager(pager, Modifier.fillMaxSize(), key = { tabs[it] }) { page ->
                     when {
-                        tabs[page] == "Posts" -> PostsTab(state, vm)
+                        tabs[page] == "posts" -> PostsTab(state, vm)
                         state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Loading() }
-                        tabs[page] == "Subreddits" -> if (state.subsError != null) {
+                        tabs[page] == "subreddits" -> if (state.subsError != null) {
                             ErrorView(state.subsError, onRetry = { vm.search(state.query, saveRecent = false) })
                         } else {
                             // "Hide NSFW posts" (Content filters) keeps NSFW communities out too (#94).
                             val hideNsfw = app.contentFilters.state.collectAsStateWithLifecycle().value.hidesNsfwInSearch
                             val subs = if (hideNsfw) state.subs.filter { !it.over18 } else state.subs
-                            RefreshableResults(subs.isEmpty(), "No subreddits found", vm, state.query) {
+                            RefreshableResults(subs.isEmpty(), tr("No subreddits found", "未找到相关社区"), vm, state.query) {
                                 // One grouped container, its rows pressing as the app's others (#452).
                                 itemsIndexed(subs, key = { _, it -> it.name }) { i, s ->
                                     ResultTile(
                                         s.name,
                                         s.iconUrl,
                                         subredditName(s.namePrefixed),
-                                        "${compactNumber(s.subscribers)} members",
+                                        tr("${compactNumber(s.subscribers)} members", "${compactNumber(s.subscribers)} 位成员"),
                                         Modifier.inGroup(i, subs.size, cs.surfaceContainerLow),
                                     ) {
                                         vm.rememberOpened("r", s.name, s.iconUrl)
@@ -584,13 +594,13 @@ fun SearchScreen(subreddit: String?, query: String?, sort: String? = null, time:
                         }
                         else -> if (state.usersError != null) {
                             ErrorView(state.usersError, onRetry = { vm.search(state.query, saveRecent = false) })
-                        } else RefreshableResults(state.users.isEmpty(), "No users found", vm, state.query) {
+                        } else RefreshableResults(state.users.isEmpty(), tr("No users found", "未找到相关用户"), vm, state.query) {
                             itemsIndexed(state.users, key = { _, it -> it.name }) { i, u ->
                                 ResultTile(
                                     u.name,
                                     u.iconUrl,
                                     userName(u.name),
-                                    "${compactNumber(u.linkKarma + u.commentKarma)} karma",
+                                    tr("${compactNumber(u.linkKarma + u.commentKarma)} karma", "${compactNumber(u.linkKarma + u.commentKarma)} 声望"),
                                     Modifier.inGroup(i, state.users.size, cs.surfaceContainerLow),
                                 ) {
                                     vm.rememberOpened("u", u.name, u.iconUrl)
@@ -654,7 +664,7 @@ private fun EmptySearch(
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(SearchIcon, null, Modifier.size(56.dp), tint = cs.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
-            Text("Search posts, subreddits and users", color = cs.onSurfaceVariant)
+            Text(tr("Search posts, subreddits and users", "搜索帖子、社区和用户"), color = cs.onSurfaceVariant)
         }
         return
     }
@@ -662,7 +672,7 @@ private fun EmptySearch(
         if (saved.isNotEmpty()) {
             item(key = "h_saved") {
                 Text(
-                    "Saved",
+                    tr("Saved", "已保存"),
                     Modifier.padding(start = 20.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
                     color = cs.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold,
@@ -675,15 +685,15 @@ private fun EmptySearch(
                     subtitle = {
                         Text(
                             listOfNotNull(
-                                s.subreddit?.let { "in r/$it" } ?: "all of Reddit",
-                                SEARCH_SORTS[s.sort] ?: s.sort,
-                                s.time.takeIf { it != "all" }?.let { SEARCH_TIMES[it] ?: it },
+                                s.subreddit?.let { tr("in r/$it", "在 r/$it") } ?: tr("all of Reddit", "整个 Reddit"),
+                                searchSortLabel(s.sort),
+                                s.time.takeIf { it != "all" }?.let { searchTimeLabel(it) },
                             ).joinToString(" · "),
                         )
                     },
                     leading = { Icon(Icons.Rounded.Bookmark, null, tint = cs.primary) },
                     trailing = {
-                        IconButton(onClick = { onRemoveSaved(s) }) { Icon(Icons.Rounded.Close, "Remove saved search", Modifier.size(18.dp)) }
+                        IconButton(onClick = { onRemoveSaved(s) }) { Icon(Icons.Rounded.Close, tr("Remove saved search", "移除已保存的搜索"), Modifier.size(18.dp)) }
                     },
                     onClick = { onSaved(s) },
                 )
@@ -691,8 +701,8 @@ private fun EmptySearch(
         }
         if (recent.isNotEmpty()) item(key = "h_recent") {
             Row(Modifier.padding(start = 20.dp, top = 8.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Recent", Modifier.weight(1f), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = onClear) { Text("Clear") }
+                Text(tr("Recent", "最近"), Modifier.weight(1f), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = onClear) { Text(tr("Clear", "清空")) }
             }
         }
         // Long-press one to remove it (#149), as in Explore's Recently visited.
@@ -716,7 +726,7 @@ private fun EmptySearch(
                     modifier = Modifier.inGroup(i, recent.size, cs.surfaceContainerLow),
                     leading = { Icon(Icons.Rounded.History, null) },
                     trailing = {
-                        IconButton(onClick = { onRerun(r.name) }) { Icon(Icons.Rounded.NorthWest, "Search again", Modifier.size(18.dp)) }
+                        IconButton(onClick = { onRerun(r.name) }) { Icon(Icons.Rounded.NorthWest, tr("Search again", "再次搜索"), Modifier.size(18.dp)) }
                     },
                     onClick = { onPick(r.name) },
                     onLongClick = { onRemove(e) },
@@ -836,7 +846,7 @@ private fun PostsTab(state: SearchState, vm: SearchViewModel) {
                 if (posts.isEmpty()) {
                     item {
                         Spacer(Modifier.height(120.dp))
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text("No posts found") }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text(tr("No posts found", "未找到相关帖子")) }
                     }
                 } else {
                     items(posts, key = { it.id }, contentType = { "post_${it.type}" }) { PostCard(it) }
@@ -857,7 +867,7 @@ private fun PostsTab(state: SearchState, vm: SearchViewModel) {
             CollapsingFab(
                 // Filled, as the app's other floating buttons; the ⋯ panel's stays outlined (#459).
                 Icons.Rounded.VideoLibrary,
-                "Browse media",
+                tr("Browse media", "浏览媒体"),
                 fab.expanded,
                 { openSearchMediaBrowser(nav, vm, listState) },
                 Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
@@ -880,12 +890,12 @@ private fun FilterBar(state: SearchState, vm: SearchViewModel) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((k, label) in SEARCH_SORTS) item(key = k) {
-                FeedChip(label, selected = k == state.sort) { vm.setSort(k) }
+            for (k in SEARCH_SORT_KEYS) item(key = k) {
+                FeedChip(searchSortLabel(k), selected = k == state.sort) { vm.setSort(k) }
             }
         }
         // Reddit's search filters any sort by time (#255).
-        val label = "Time: " + (SEARCH_TIMES[state.time] ?: "All time")
+        val label = tr("Time: ", "时间：") + searchTimeLabel(state.time)
         val press = rememberPressShape(20.dp)
         // The same room either side of it as the Profile tab's sort button (#462).
         Box(Modifier.padding(horizontal = 6.dp)) {
@@ -899,9 +909,9 @@ private fun FilterBar(state: SearchState, vm: SearchViewModel) {
                 Icon(Icons.Rounded.Schedule, null, Modifier.size(20.dp), tint = if (state.time == "all") cs.onSurface else cs.primary)
             }
             DropdownMenu(timeOpen, onDismissRequest = { timeOpen = false }) {
-                for ((k, label) in SEARCH_TIMES) {
+                for (k in SEARCH_TIME_KEYS) {
                     DropdownMenuItem(
-                        text = { Text(label) },
+                        text = { Text(searchTimeLabel(k)) },
                         trailingIcon = if (k == state.time) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
                         onClick = {
                             timeOpen = false

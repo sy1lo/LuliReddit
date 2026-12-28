@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -85,17 +86,17 @@ fun DigestOfferCard() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Newspaper, null, Modifier.size(20.dp), tint = cs.onSecondaryContainer)
                 Spacer(Modifier.width(8.dp))
-                Text("New: Digest", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onSecondaryContainer)
+                Text(tr("New: Digest", "新功能：精选摘要"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onSecondaryContainer)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "The posts that stood out today in your favourite communities, in one short list.",
+                tr("The posts that stood out today in your favourite communities, in one short list.", "精选你收藏社区今日最值得一看的帖子，汇成一份简短清单。"),
                 Modifier.padding(end = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.onSecondaryContainer,
             )
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = DigestOffer::answer) { Text("No thanks") }
+                TextButton(onClick = DigestOffer::answer) { Text(tr("No thanks", "不用了")) }
                 Spacer(Modifier.width(4.dp))
                 Button(onClick = {
                     scope.launch {
@@ -109,7 +110,7 @@ fun DigestOfferCard() {
                         // There it is: the chip's digest, when it's a chip.
                         if (app.settings.value.digestPlace == 0) app.digest.onPosts.value = true
                     }
-                }) { Text("Try it") }
+                }) { Text(tr("Try it", "体验一下")) }
             }
         }
     }

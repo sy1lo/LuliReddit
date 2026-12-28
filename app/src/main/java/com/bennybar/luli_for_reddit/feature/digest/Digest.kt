@@ -1,6 +1,7 @@
 package com.bennybar.luli_for_reddit.feature.digest
 
 import com.bennybar.luli_for_reddit.core.compactNumber
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.feature.foryou.normalisedUrl
 import com.bennybar.luli_for_reddit.feature.foryou.sameStory
 import com.bennybar.luli_for_reddit.feature.foryou.titleKeywords
@@ -12,11 +13,21 @@ import kotlin.math.roundToInt
 // picked, and how a refresh merges into the day), so it's unit-tested on both apps.
 
 /** How long a digest is (Settings › Feed › Digest › Size). Persisted by index (`digestSize`). */
-enum class DigestSize(val items: Int, val perCommunity: Int, val label: String, val description: String) {
-    BRIEF(5, 2, "Brief", "About 5 posts, at most 2 from a community"),
-    STANDARD(20, 2, "Standard", "About 20 posts, at most 2 from a community"),
-    EVERYTHING(30, 5, "Everything notable", "Every notable post, up to 30"),
+enum class DigestSize(
+    val items: Int,
+    val perCommunity: Int,
+    private val labelEn: String,
+    private val labelZh: String,
+    private val descriptionEn: String,
+    private val descriptionZh: String,
+) {
+    BRIEF(5, 2, "Brief", "简短", "About 5 posts, at most 2 from a community", "约 5 篇帖子，每个社区最多 2 篇"),
+    STANDARD(20, 2, "Standard", "标准", "About 20 posts, at most 2 from a community", "约 20 篇帖子，每个社区最多 2 篇"),
+    EVERYTHING(30, 5, "Everything notable", "全部精选", "Every notable post, up to 30", "所有值得关注的帖子，最多 30 篇"),
     ;
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descriptionEn, descriptionZh)
 
     companion object {
         fun of(i: Int) = entries.getOrElse(i) { STANDARD }
@@ -30,12 +41,20 @@ enum class DigestSize(val items: Int, val perCommunity: Int, val label: String, 
 data class DigestItem(val post: Post, val why: String, val notability: Double, val addedAt: Long, val importance: Int = 0)
 
 /** Settings › Digest › Order by (`digestOrder`). [AI]: the AI's importance, without it as [NOTABLE]. */
-enum class DigestOrder(val label: String, val description: String) {
-    NOTABLE("Most notable", "How much a post stands out in its own community"),
-    UPVOTED("Most upvoted", "The most points first"),
-    NEWEST("Newest", "The most recent first"),
-    AI("AI's assessment", "How important the AI rated it, then how notable"),
+enum class DigestOrder(
+    private val labelEn: String,
+    private val labelZh: String,
+    private val descriptionEn: String,
+    private val descriptionZh: String,
+) {
+    NOTABLE("Most notable", "最值得关注", "How much a post stands out in its own community", "帖子在其所属社区中的突出程度"),
+    UPVOTED("Most upvoted", "最多赞同", "The most points first", "按赞同数从高到低"),
+    NEWEST("Newest", "最新", "The most recent first", "按发布时间从新到旧"),
+    AI("AI's assessment", "AI 评估", "How important the AI rated it, then how notable", "优先按 AI 重要度评分，其次按突出程度"),
     ;
+
+    val label: String get() = tr(labelEn, labelZh)
+    val description: String get() = tr(descriptionEn, descriptionZh)
 
     companion object {
         fun of(i: Int) = entries.getOrElse(i) { NOTABLE }
@@ -109,10 +128,10 @@ private fun median(v: List<Double>): Double {
 
 /** The line under a post saying why it's in the digest, from the numbers. */
 internal fun digestWhy(p: Post, notability: Double, top: Boolean): String {
-    val comments = if (p.numComments > 0) " · ${compactNumber(p.numComments)} comments" else ""
-    if (top && notability < NOTABLE) return "Top post today in r/${p.subreddit}$comments"
+    val comments = if (p.numComments > 0) tr(" · ${compactNumber(p.numComments)} comments", " · ${compactNumber(p.numComments)} 条评论") else ""
+    if (top && notability < NOTABLE) return tr("Top post today in r/${p.subreddit}", "r/${p.subreddit} 今日热门") + comments
     val times = if (notability >= 10) "${notability.roundToInt()}×" else "${(notability * 10).roundToInt() / 10.0}×".replace(".0×", "×")
-    return (if (top) "Top post today in r/${p.subreddit} · $times a typical post" else "$times a typical post there") + comments
+    return (if (top) tr("Top post today in r/${p.subreddit} · $times a typical post", "r/${p.subreddit} 今日热门 · 平时的 $times") else tr("$times a typical post there", "该社区平时的 $times")) + comments
 }
 
 /** The candidates of a build, as both the AI request and the merge see them. */

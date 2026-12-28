@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bennybar.luli_for_reddit.app
+import com.bennybar.luli_for_reddit.core.tr
 import com.bennybar.luli_for_reddit.model.Multireddit
 import com.bennybar.luli_for_reddit.nav.LocalNavigator
 import com.bennybar.luli_for_reddit.ui.Overlays
@@ -100,18 +101,18 @@ fun ManageMultiredditScreen(username: String, name: String) {
                     IconButton(onClick = {
                         val multi = (async as? Async.Data)?.value ?: return@IconButton
                         scope.launch {
-                            val e = editFeedDialog("Edit feed", "Save", multi.displayName, multi.descriptionMd, multi.visibility) ?: return@launch
+                            val e = editFeedDialog(tr("Edit feed", "编辑订阅"), tr("Save", "保存"), multi.displayName, multi.descriptionMd, multi.visibility) ?: return@launch
                             try {
                                 repo.updateMultireddit(multi, e.displayName, e.description, e.visibility)
                                 vm.reload()
                                 app.feed.loadMultireddits(force = true)
                             } catch (ex: Exception) {
-                                nav.showActionError("update the feed", ex)
+                                nav.showActionError(tr("update the feed", "更新订阅"), ex)
                             }
                         }
-                    }) { Icon(Icons.Rounded.Edit, "Edit name, description, visibility") }
+                    }) { Icon(Icons.Rounded.Edit, tr("Edit name, description, visibility", "编辑名称、简介和可见性")) }
                     IconButton(onClick = { nav.share("https://www.reddit.com/user/$username/m/$name/") }) {
-                        Icon(Icons.Outlined.Share, "Share link")
+                        Icon(Icons.Outlined.Share, tr("Share link", "分享链接"))
                     }
                     IconButton(onClick = {
                         val multi = (async as? Async.Data)?.value ?: return@IconButton
@@ -119,10 +120,10 @@ fun ManageMultiredditScreen(username: String, name: String) {
                             val ok = Overlays.show<Boolean> { done ->
                                 AlertDialog(
                                     onDismissRequest = { done(null) },
-                                    title = { Text("Delete \"${multi.displayName.ifEmpty { name }}\"?") },
-                                    text = { Text("This custom feed will be removed.") },
-                                    dismissButton = { TextButton(onClick = { done(false) }) { Text("Cancel") } },
-                                    confirmButton = { Button(onClick = { done(true) }) { Text("Delete") } },
+                                    title = { Text(tr("Delete \"${multi.displayName.ifEmpty { name }}\"?", "删除“${multi.displayName.ifEmpty { name }}”？")) },
+                                    text = { Text(tr("This custom feed will be removed.", "此自定义订阅将被移除。")) },
+                                    dismissButton = { TextButton(onClick = { done(false) }) { Text(tr("Cancel", "取消")) } },
+                                    confirmButton = { Button(onClick = { done(true) }) { Text(tr("Delete", "删除")) } },
                                 )
                             }
                             if (ok == true) {
@@ -134,11 +135,11 @@ fun ManageMultiredditScreen(username: String, name: String) {
                                     nav.pop()
                                     if (feed?.name == name) nav.pop()
                                 } catch (e: Exception) {
-                                    nav.showActionError("delete the feed", e)
+                                    nav.showActionError(tr("delete the feed", "删除订阅"), e)
                                 }
                             }
                         }
-                    }) { Icon(Icons.Rounded.DeleteOutline, "Delete feed") }
+                    }) { Icon(Icons.Rounded.DeleteOutline, tr("Delete feed", "删除订阅")) }
                 },
             )
         },
@@ -147,16 +148,16 @@ fun ManageMultiredditScreen(username: String, name: String) {
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             when (val a = async) {
                 Async.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Loading() }
-                is Async.Error -> ErrorView("Could not load feed: ${friendlyError(a.error)}", onRetry = vm::reload)
+                is Async.Error -> ErrorView(tr("Could not load feed: ${friendlyError(a.error)}", "无法加载订阅：${friendlyError(a.error)}"), onRetry = vm::reload)
                 is Async.Data -> {
                     val multi = a.value
                     if (multi == null) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Feed not found") }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("Feed not found", "未找到该订阅")) }
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                             item {
                                 Text(
-                                    (if (multi.visibility == "public") "Public: anyone with the link can see it" else "Private: only you can see it") +
+                                    (if (multi.visibility == "public") tr("Public: anyone with the link can see it", "公开：任何拥有链接的人都可以查看") else tr("Private: only you can see it", "私密：仅你可见")) +
                                         multi.descriptionMd.takeIf { it.isNotBlank() }?.let { "\n\n$it" }.orEmpty(),
                                     Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -170,7 +171,7 @@ fun ManageMultiredditScreen(username: String, name: String) {
                                             try {
                                                 repo.addSubredditToMulti(multi.path, sr)
                                             } catch (e: Exception) {
-                                                nav.showActionError("add r/$sr", e)
+                                                nav.showActionError(tr("add r/$sr", "添加 r/$sr"), e)
                                             }
                                             vm.reload()
                                             app.feed.loadMultireddits(force = true)
@@ -180,7 +181,7 @@ fun ManageMultiredditScreen(username: String, name: String) {
                                 ) {
                                     Icon(Icons.Rounded.Add, null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Add subreddit")
+                                    Text(tr("Add subreddit", "添加社区"))
                                 }
                             }
                             items(multi.subreddits, key = { it }) { sr ->
@@ -194,31 +195,31 @@ fun ManageMultiredditScreen(username: String, name: String) {
                                                 try {
                                                     repo.removeSubredditFromMulti(multi.path, sr)
                                                     // One tap removes it: Undo puts it back.
-                                                    nav.showSnackbar("Removed ${subredditName(sr)} from ${multi.displayName}", "Undo") {
+                                                    nav.showSnackbar(tr("Removed ${subredditName(sr)} from ${multi.displayName}", "已从 ${multi.displayName} 中移除 ${subredditName(sr)}"), tr("Undo", "撤销")) {
                                                         scope.launch {
                                                             try {
                                                                 repo.addSubredditToMulti(multi.path, sr)
                                                             } catch (e: Exception) {
-                                                                nav.showActionError("add r/$sr back", e)
+                                                                nav.showActionError(tr("add r/$sr back", "重新添加 r/$sr"), e)
                                                             }
                                                             vm.reload()
                                                             app.feed.loadMultireddits(force = true)
                                                         }
                                                     }
                                                 } catch (e: Exception) {
-                                                    nav.showActionError("remove r/$sr", e)
+                                                    nav.showActionError(tr("remove r/$sr", "移除 r/$sr"), e)
                                                 }
                                                 vm.reload()
                                                 app.feed.loadMultireddits(force = true)
                                             }
-                                        }) { Icon(Icons.Rounded.Close, "Remove") }
+                                        }) { Icon(Icons.Rounded.Close, tr("Remove", "移除")) }
                                     },
                                 )
                             }
                             if (multi.subreddits.isEmpty()) {
                                 item {
                                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                        Text("No subreddits yet")
+                                        Text(tr("No subreddits yet", "暂无社区"))
                                     }
                                 }
                             }
@@ -236,12 +237,12 @@ private suspend fun askSubreddit(): String? = Overlays.show<String> { done ->
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = { done(null) },
-        title = { Text("Add subreddit") },
+        title = { Text(tr("Add subreddit", "添加社区")) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text("Name") },
+                label = { Text(tr("Name", "名称")) },
                 prefix = { Text("r/") },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
@@ -250,7 +251,7 @@ private suspend fun askSubreddit(): String? = Overlays.show<String> { done ->
                 modifier = Modifier.focusRequester(focus),
             )
         },
-        dismissButton = { TextButton(onClick = { done(null) }) { Text("Cancel") } },
-        confirmButton = { Button(onClick = { done(text.trim()) }) { Text("Add") } },
+        dismissButton = { TextButton(onClick = { done(null) }) { Text(tr("Cancel", "取消")) } },
+        confirmButton = { Button(onClick = { done(text.trim()) }) { Text(tr("Add", "添加")) } },
     )
 }?.takeIf { it.isNotEmpty() }
