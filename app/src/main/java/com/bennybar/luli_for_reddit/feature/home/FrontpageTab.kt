@@ -79,6 +79,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Translate
+import com.bennybar.luli_for_reddit.feature.settings.pickTranslationService
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -270,6 +272,9 @@ internal fun FrontpageTab(selected: Boolean) {
                 navigation = { SideBarButton() },
                 onTitleClick = pickFeed,
             ) {
+                IconButton(onClick = { scope.launch { pickTranslationService() } }) {
+                    Icon(Icons.Rounded.Translate, tr("Switch translation service", "切换翻译服务"))
+                }
                 IconButton(onClick = { nav.push(Route.Search()) }, modifier = searchSource) { Icon(SearchIcon, tr("Search", "搜索")) }
                 IconButton(onClick = { showFloatingToolbar(nav, username, { openMediaBrowser(nav, feedKey, listState) }) }) {
                     Icon(Icons.Rounded.MoreHoriz, tr("Toolbar", "工具栏"))

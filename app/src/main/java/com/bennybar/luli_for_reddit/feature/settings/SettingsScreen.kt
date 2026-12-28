@@ -345,6 +345,45 @@ private fun categorySubtitle(en: String): String = when (en) {
     else -> ""
 }
 
+internal fun translationServiceName(id: String): String = when (id) {
+    "google" -> tr("Google Translate", "Google 翻译")
+    "azure" -> tr("Azure Translator", "Azure 翻译")
+    "deepl" -> "DeepL"
+    else -> tr("Your AI service", "你的 AI 服务")
+}
+
+internal suspend fun pickTranslationService() {
+    val current = app.settings.value.translateService
+    val picked = pickOption(
+        listOf(
+            PickOption(
+                "google", tr("Google Translate", "Google 翻译"),
+                tr(
+                    "Free, no API key needed; sends text to translate.googleapis.com",
+                    "免费且无需 API 密钥；会将文本发送至 translate.googleapis.com",
+                ),
+            ),
+            // Whatever AI summaries use: OpenAI, or any OpenAI-compatible base URL (#299).
+            PickOption(
+                "openai", tr("Your AI service", "你的 AI 服务"),
+                tr(
+                    "Your AI summaries key and base URL: OpenAI, or an OpenAI-compatible one like Grok, Groq or Gemini; each translation costs a little",
+                    "使用你的 AI 摘要密钥与接口地址（OpenAI 或兼容接口，如 Grok、Groq、Gemini）；每次翻译会产生少量费用",
+                ),
+            ),
+            PickOption("azure", tr("Azure Translator", "Azure 翻译"), tr("Your Azure key; 2 million characters a month free", "使用你的 Azure 密钥；每月提供 200 万字符免费额度")),
+            PickOption("deepl", "DeepL", tr("Your DeepL API key", "使用你的 DeepL API 密钥")),
+        ),
+        current,
+    ) ?: return
+    if (picked != current) {
+        app.settings.setTranslateService(picked)
+        app.navigatorOrNull?.showSnackbar(
+            tr("Translation service: ${translationServiceName(picked)}", "已切换翻译服务：${translationServiceName(picked)}"),
+        )
+    }
+}
+
 internal suspend fun pickAppLanguage(context: Context) {
     val current = L10n.language
     val options = AppLanguage.entries.map { lang ->
@@ -1677,30 +1716,7 @@ fun SettingsList(
             "$serviceNameEn · for languages your phone can't translate",
             "$serviceNameZh · 用于设备本地无法翻译的语言",
             Icons.Outlined.Dns,
-            onClick = launch {
-                pickOption(
-                    listOf(
-                        PickOption(
-                            "google", tr("Google Translate", "Google 翻译"),
-                            tr(
-                                "Free, no API key needed; sends text to translate.googleapis.com",
-                                "免费且无需 API 密钥；会将文本发送至 translate.googleapis.com",
-                            ),
-                        ),
-                        // Whatever AI summaries use: OpenAI, or any OpenAI-compatible base URL (#299).
-                        PickOption(
-                            "openai", tr("Your AI service", "你的 AI 服务"),
-                            tr(
-                                "Your AI summaries key and base URL: OpenAI, or an OpenAI-compatible one like Grok, Groq or Gemini; each translation costs a little",
-                                "使用你的 AI 摘要密钥与接口地址（OpenAI 或兼容接口，如 Grok、Groq、Gemini）；每次翻译会产生少量费用",
-                            ),
-                        ),
-                        PickOption("azure", tr("Azure Translator", "Azure 翻译"), tr("Your Azure key; 2 million characters a month free", "使用你的 Azure 密钥；每月提供 200 万字符免费额度")),
-                        PickOption("deepl", "DeepL", tr("Your DeepL API key", "使用你的 DeepL API 密钥")),
-                    ),
-                    s.translateService,
-                )?.let(ctrl::setTranslateService)
-            },
+            onClick = launch { pickTranslationService() },
         )
         // Its key is the AI summaries' one, on the AI page: a way there, as Azure and DeepL have
         // their key here (r/IlayFR: "the 1st one is ticked but there is no set up option").
