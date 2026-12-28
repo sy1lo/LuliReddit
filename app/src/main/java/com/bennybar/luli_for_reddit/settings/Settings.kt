@@ -439,6 +439,7 @@ data class Settings(
     val savedInProfile: Boolean = true, // your Profile shows a Saved tab; off: Saved only from its own page (#330)
     val sideBarItems: List<SideBarEntry> = SideBarItem.parse(null), // the side bar's entries under its tabs, and their order (#109)
     val exploreSections: List<ExploreEntry> = ExploreSection.parse(null), // Explore's sections, and their order (#161)
+    val homeFeedChips: List<HomeFeedChipEntry> = HomeFeedChip.parse(null), // Home's filter chips visibility and order
     val navOutline: Boolean = true, // thin outline around the floating bottom bar (#29)
     val backScrollsToTop: Boolean = true, // back on the Posts tab scrolls the feed to top
     val backLeavesApp: Boolean = false, // back on Posts, with nothing left to do, leaves the app (#206)

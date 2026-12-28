@@ -567,6 +567,12 @@ fun SettingsList(
         tile("Default sort", "默认排序", s.defaultSort.label, icon = Icons.AutoMirrored.Rounded.Sort, onClick = launch {
             pickOption(PostSort.entries.map { PickOption(it, it.label) }, s.defaultSort)?.let(ctrl::setDefaultSort)
         })
+        tile(
+            "Home feed chips", "首页标签",
+            "${s.homeFeedChips.count { it.shown }} shown · reorder or hide chips",
+            "已显示 ${s.homeFeedChips.count { it.shown }} 项 · 自定义显示与顺序",
+            Icons.Rounded.Reorder,
+        ) { showHomeFeedChips() }
         switch(
             "Home tab shows r/all", "首页显示 r/all",
             "Instead of your frontpage, which Explore's All button opens then. For You, Blend and Reddit Home don't apply. Reddit has retired r/all: with the website sign-in it stays empty.",

@@ -1065,14 +1065,27 @@ private fun FeedChips(
     }
 
     val shown = picked ?: current
-    val chips = buildList {
-        if (isFrontpage) {
-            add(FeedChoice.ForYou)
-            if (onBlend != null) add(FeedChoice.Blend)
-            if (onRedditHome != null) add(FeedChoice.Home)
-            if (onDigest != null) add(FeedChoice.Digest)
+    val settings by app.settings.state.collectAsStateWithLifecycle()
+    val chips = remember(isFrontpage, onBlend != null, onRedditHome != null, onDigest != null, settings.homeFeedChips) {
+        if (!isFrontpage) {
+            PostSort.entries.map { FeedChoice.Sort(it) }
+        } else {
+            val mapped = settings.homeFeedChips.mapNotNull { entry ->
+                if (!entry.shown) return@mapNotNull null
+                when (entry.chip) {
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.FOR_YOU -> FeedChoice.ForYou
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.BLEND -> FeedChoice.Blend.takeIf { onBlend != null }
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.HOME -> FeedChoice.Home.takeIf { onRedditHome != null }
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.DIGEST -> FeedChoice.Digest.takeIf { onDigest != null }
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.BEST -> FeedChoice.Sort(PostSort.BEST)
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.HOT -> FeedChoice.Sort(PostSort.HOT)
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.NEW -> FeedChoice.Sort(PostSort.NEWEST)
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.TOP -> FeedChoice.Sort(PostSort.TOP)
+                    com.bennybar.luli_for_reddit.settings.HomeFeedChip.RISING -> FeedChoice.Sort(PostSort.RISING)
+                }
+            }
+            mapped.ifEmpty { listOf(FeedChoice.ForYou) }
         }
-        addAll(PostSort.entries.map { FeedChoice.Sort(it) })
     }
     // Keep the selected chip in view: Home's row can start with it off screen.
     LaunchedEffect(current) {

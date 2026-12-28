@@ -184,6 +184,7 @@ class SettingsStore(private val p: Prefs) {
             navStyle = (p.getInt("navStyle") ?: d.navStyle).coerceIn(0, 2),
             sideBarItems = SideBarItem.parse(p.getStringList(SideBarItem.PREFS_KEY)),
             exploreSections = ExploreSection.parse(p.getStringList(ExploreSection.PREFS_KEY)),
+            homeFeedChips = HomeFeedChip.parse(p.getStringList(HomeFeedChip.PREFS_KEY)),
             navOutline = b("navOutline", d.navOutline),
             backScrollsToTop = b("backScrollsToTop", d.backScrollsToTop),
             backLeavesApp = b("backLeavesApp", d.backLeavesApp),
@@ -455,6 +456,11 @@ class SettingsStore(private val p: Prefs) {
     fun setExploreSections(entries: List<ExploreEntry>?) {
         if (entries == null) p.remove(ExploreSection.PREFS_KEY) else p.setStringList(ExploreSection.PREFS_KEY, ExploreSection.toPrefs(entries))
         set { it.copy(exploreSections = ExploreSection.parse(entries?.let(ExploreSection::toPrefs))) }
+    }
+    /** [entries] null: back to the default Home feed chips order and visibility. */
+    fun setHomeFeedChips(entries: List<HomeFeedChipEntry>?) {
+        if (entries == null) p.remove(HomeFeedChip.PREFS_KEY) else p.setStringList(HomeFeedChip.PREFS_KEY, HomeFeedChip.toPrefs(entries))
+        set { it.copy(homeFeedChips = HomeFeedChip.parse(entries?.let(HomeFeedChip::toPrefs))) }
     }
     fun setNavOutline(v: Boolean) { p.setBool("navOutline", v); set { it.copy(navOutline = v) } }
     fun setBackScrollsToTop(v: Boolean) { p.setBool("backScrollsToTop", v); set { it.copy(backScrollsToTop = v) } }
