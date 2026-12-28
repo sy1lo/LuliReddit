@@ -299,7 +299,7 @@ data class Settings(
     val autoTranslateTitles: Boolean = false, // ...and their titles in the feeds, as they come on screen (#547)
     val autoTranslateSecond: Boolean = false, // both into the second language, not the phone's (#547)
     val translateSecondLanguage: String = "", // language code Translate also offers ("" = none)
-    val translateService: String = "openai", // for what the phone can't translate: "openai" (the AI key) or "azure"
+    val translateService: String = "google", // for what the phone can't translate: "google", "openai" (the AI key), "azure" or "deepl"
     val azureRegion: String = "", // the Azure Translator resource's region ("" = global)
     val volumeKeyNavigation: Boolean = false, // in a thread, volume keys jump between top-level comments
     val collapseBelowScore: Int? = null, // comments scoring below this start collapsed (null = off)

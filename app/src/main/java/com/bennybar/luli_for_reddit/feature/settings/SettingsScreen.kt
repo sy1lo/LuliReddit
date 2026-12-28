@@ -1654,8 +1654,18 @@ fun SettingsList(
                 pickOption(into, s.autoTranslateSecond)?.let(ctrl::setAutoTranslateSecond)
             })
         }
-        val serviceNameEn = when (s.translateService) { "azure" -> "Azure Translator"; "deepl" -> "DeepL"; else -> "Your AI service" }
-        val serviceNameZh = when (s.translateService) { "azure" -> "Azure 翻译"; "deepl" -> "DeepL"; else -> "你的 AI 服务" }
+        val serviceNameEn = when (s.translateService) {
+            "google" -> "Google Translate"
+            "azure" -> "Azure Translator"
+            "deepl" -> "DeepL"
+            else -> "Your AI service"
+        }
+        val serviceNameZh = when (s.translateService) {
+            "google" -> "Google 翻译"
+            "azure" -> "Azure 翻译"
+            "deepl" -> "DeepL"
+            else -> "你的 AI 服务"
+        }
         tile(
             "Translation service", "翻译服务",
             "$serviceNameEn · for languages your phone can't translate",
@@ -1664,6 +1674,13 @@ fun SettingsList(
             onClick = launch {
                 pickOption(
                     listOf(
+                        PickOption(
+                            "google", tr("Google Translate", "Google 翻译"),
+                            tr(
+                                "Free, no API key needed; sends text to translate.googleapis.com",
+                                "免费且无需 API 密钥；会将文本发送至 translate.googleapis.com",
+                            ),
+                        ),
                         // Whatever AI summaries use: OpenAI, or any OpenAI-compatible base URL (#299).
                         PickOption(
                             "openai", tr("Your AI service", "你的 AI 服务"),

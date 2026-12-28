@@ -18,13 +18,19 @@ import com.bennybar.luli_for_reddit.core.net.Http
 import com.bennybar.luli_for_reddit.core.net.await
 import com.bennybar.luli_for_reddit.feature.post.AiService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -145,6 +151,7 @@ object Translate {
     }
 
     private suspend fun fallbackReady(): Boolean = when (app.settings.value.translateService) {
+        "google" -> true
         "azure" -> !app.secureStore.azureTranslatorKey().isNullOrEmpty()
         "deepl" -> !app.secureStore.deeplKey().isNullOrEmpty()
         else -> !app.secureStore.openaiKey().isNullOrEmpty()
@@ -261,6 +268,7 @@ object Translate {
         if (!fallbackReady()) return null
         val s = app.settings.value
         return when (s.translateService) {
+            "google" -> google(texts, to)
             "azure" -> azure(texts, from, to, app.secureStore.azureTranslatorKey()!!, s.azureRegion)
             "deepl" -> deepl(texts, to, app.secureStore.deeplKey()!!)
             else -> {
@@ -313,6 +321,56 @@ object Translate {
         } finally {
             translator.destroy()
         }
+    }
+
+    private const val GOOGLE_URL = "https://translate.googleapis.com/translate_a/single"
+
+    /**
+     * Google Translate (no API key needed): posts each text to the web endpoint with
+     * bounded concurrency and caches each result so reopened threads show at once.
+     */
+    private suspend fun google(texts: List<String>, to: String): List<String> = coroutineScope {
+        val target = when (to.lowercase()) {
+            "zh", "zh-cn", "zh-hans", "zh-hans-cn" -> "zh-CN"
+            "zh-tw", "zh-hant", "zh-hant-tw", "zh-hk" -> "zh-TW"
+            else -> to
+        }
+        val gate = Semaphore(4)
+        texts.map { source ->
+            async {
+                if (source.isBlank()) return@async source
+                gate.withPermit {
+                    val url = GOOGLE_URL.toHttpUrl().newBuilder()
+                        .addQueryParameter("client", "dict-chrome-ex")
+                        .addQueryParameter("sl", "auto")
+                        .addQueryParameter("tl", target)
+                        .addQueryParameter("dt", "t")
+                        .build()
+                    val body = FormBody.Builder().add("q", source).build()
+                    val req = Request.Builder().url(url).post(body).build()
+                    val (code, text) = try {
+                        Http.client.await(req).use { r -> r.code to withContext(Dispatchers.IO) { r.body.string() } }
+                    } catch (e: IOException) {
+                        Analytics.aiError(GOOGLE_URL, 0, "translate")
+                        throw Exception(tr("Couldn't reach Google Translate: ${e.message}", "无法连接 Google 翻译：${e.message}"))
+                    }
+                    if (code != 200) {
+                        Analytics.aiError(GOOGLE_URL, code, "translate")
+                        throw Exception(tr("Google Translate refused it ($code)", "Google 翻译拒绝了请求（$code）"))
+                    }
+                    val root = runCatching { AppJson.parseToJsonElement(text) }.getOrNull()
+                    val sentences = root?.get(0) as? JsonArray
+                        ?: throw Exception(tr("Google Translate returned an unexpected response", "Google 翻译返回了异常响应"))
+                    val translated = buildString {
+                        for (part in sentences) {
+                            (part as? JsonArray)?.getOrNull(0)?.str()?.let(::append)
+                        }
+                    }.ifEmpty { source }
+                    keep("google", to, listOf(source), listOf(translated))
+                    translated
+                }
+            }
+        }.awaitAll()
     }
 
     private const val AZURE_URL = "https://api.cognitive.microsofttranslator.com/translate"
